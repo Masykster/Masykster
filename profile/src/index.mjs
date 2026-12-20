@@ -40,7 +40,7 @@ if (OFFLINE) {
 } else {
   try {
     const { collect } = await import("./github/collect.mjs");
-    snapshot = await collect(profile);
+    snapshot = await collect(profile, new Date(), await readSnapshot());
     await writeFile(SNAPSHOT, JSON.stringify(snapshot, null, 2) + "\n");
   } catch (err) {
     console.error(`Fetch failed: ${err.message}`);
