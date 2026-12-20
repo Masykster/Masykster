@@ -1,0 +1,140 @@
+{
+  "user": {
+    "login": "Masykster",
+    "name": "Abdullah Masykur",
+    "createdAt": "2024-09-30",
+    "followers": 17,
+    "publicRepos": 15,
+    "stars": 0
+  },
+  "languages": [
+    {
+      "name": "Jupyter Notebook",
+      "color": "#DA5B0B",
+      "bytes": 8089093
+    },
+    {
+      "name": "Blade",
+      "color": "#f7523f",
+      "bytes": 1891325
+    },
+    {
+      "name": "PHP",
+      "color": "#4F5D95",
+      "bytes": 1434796
+    },
+    {
+      "name": "JavaScript",
+      "color": "#f1e05a",
+      "bytes": 1101172
+    },
+    {
+      "name": "Vue",
+      "color": "#41b883",
+      "bytes": 440110
+    },
+    {
+      "name": "Python",
+      "color": "#3572A5",
+      "bytes": 323017
+    },
+    {
+      "name": "Dart",
+      "color": "#00B4AB",
+      "bytes": 309377
+    },
+    {
+      "name": "TypeScript",
+      "color": "#3178c6",
+      "bytes": 238353
+    },
+    {
+      "name": "CSS",
+      "color": "#663399",
+      "bytes": 125024
+    },
+    {
+      "name": "C++",
+      "color": "#f34b7d",
+      "bytes": 106660
+    },
+    {
+      "name": "Astro",
+      "color": "#ff5a03",
+      "bytes": 103712
+    },
+    {
+      "name": "HTML",
+      "color": "#e34c26",
+      "bytes": 92745
+    },
+    {
+      "name": "CMake",
+      "color": "#DA3434",
+      "bytes": 19812
+    },
+    {
+      "name": "C",
+      "color": "#555555",
+      "bytes": 12755
+    },
+    {
+      "name": "Swift",
+      "color": "#F05138",
+      "bytes": 7498
+    },
+    {
+      "name": "Shell",
+      "color": "#89e051",
+      "bytes": 4466
+    },
+    {
+      "name": "Dockerfile",
+      "color": "#384d54",
+      "bytes": 3626
+    },
+    {
+      "name": "Java",
+      "color": "#b07219",
+      "bytes": 2876
+    },
+    {
+      "name": "Batchfile",
+      "color": "#C1F12E",
+      "bytes": 2165
+    },
+    {
+      "name": "Hack",
+      "color": "#878787",
+      "bytes": 489
+    },
+    {
+      "name": "Kotlin",
+      "color": "#A97BFF",
+      "bytes": 122
+    },
+    {
+      "name": "PureBasic",
+      "color": "#5a6986",
+      "bytes": 98
+    },
+    {
+      "name": "Objective-C",
+      "color": "#438eff",
+      "bytes": 38
+    }
+  ],
+  "contrib": {
+    "lastDate": "2026-12-20",
+    "allTime": 911,
+    "last12": 853,
+    "currentStreak": 17,
+    "longestStreak": 67,
+    "longestEnd": "2026-12-02",
+    "recent": {
+      "start": "2026-08-03",
+      "counts": "0,11,0,0,0,0,0,7,22,32,14,6,6,0,3,0,4,3,0,0,8,12,0,0,3,0,0,0,5,5,0,4,3,1,0,4,0,0,0,3,0,2,0,0,3,3,6,3,0,0,0,3,1,0,0,6,7,10,5,5,56,3,2,1,4,11,4,9,1,34,1,4,2,8,4,9,1,4,7,3,4,7,4,3,1,5,17,15,9,8,1,7,7,4,4,13,6,3,11,9,12,1,2,3,4,5,3,13,6,6,1,1,7,1,1,2,1,2,2,1,1,1,0,1,1,1,2,1,3,5,1,6,1,1,1,2,1,4,4,6",
+      "levels": "01000001231110101100110010001101110100010100111100011001111141111111131111111111111111221111111111111111111111111111111111011111111111111111"
+    }
+  }
+}
