@@ -1,11 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="300" height="92" viewBox="0 0 300 92" role="img" aria-labelledby="t"><title id="t">LinkedIn</title><defs><clipPath id="card"><rect width="284" height="76" rx="38"/></clipPath></defs><style>
-@media (prefers-reduced-motion: no-preference) {
-  .rise { animation: rise .7s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0s); }
-  .grow { transform-box: fill-box; transform-origin: left center; animation: grow .9s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--d, 0s); }
-  .pop  { transform-box: fill-box; transform-origin: center; animation: pop .45s cubic-bezier(.2,.9,.3,1.25) both; animation-delay: var(--d, 0s); }
-  .fade { animation: fade .9s ease-out both; animation-delay: var(--d, 0s); }
-  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-  @keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  @keyframes pop  { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
-  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-}</style><g transform="translate(8 8)"><rect x=".5" y=".5" width="283" height="75" rx="38" fill="#14100C" stroke="#3B3027" stroke-width="1"/><g class="rise" style="--d:0.21s"><path d="M40.9 44L33.2 44L33.2 31.6L35.5 31.6L35.5 42.1L40.9 42.1L40.9 44M44.9 44L42.8 44L42.8 34.7L44.9 34.7L44.9 44M43.8 33.4Q43.3 33.4 43 33.1Q42.6 32.7 42.6 32.2Q42.6 31.7 43 31.4Q43.3 31 43.8 31Q44.4 31 44.7 31.4Q45.1 31.7 45.1 32.2Q45.1 32.7 44.7 33.1Q44.4 33.4 43.8 33.4M49.4 38.6L49.4 44L47.2 44L47.2 34.7L49.2 34.7L49.3 36.6Q49.6 35.7 50.3 35.2Q51 34.6 52.1 34.6Q53.1 34.6 53.8 35Q54.5 35.4 54.9 36.2Q55.3 37 55.3 38.1L55.3 44L53.2 44L53.2 38.4Q53.2 37.5 52.7 37Q52.2 36.4 51.3 36.4Q50.8 36.4 50.3 36.7Q49.9 36.9 49.6 37.4Q49.4 37.9 49.4 38.6M59.8 44L57.6 44L57.6 31.6L59.8 31.6L59.8 38.5L59.9 38.5L63.3 34.7L65.8 34.7L62.2 38.7L66 44L63.4 44L60.6 40L59.8 40.9L59.8 44M71 44.2Q69.6 44.2 68.6 43.6Q67.6 43 67 41.9Q66.5 40.9 66.5 39.4Q66.5 38 67 36.9Q67.6 35.8 68.6 35.2Q69.5 34.6 70.9 34.6Q71.7 34.6 72.5 34.9Q73.2 35.2 73.8 35.7Q74.4 36.3 74.8 37.2Q75.1 38.1 75.1 39.3L75.1 40L68.6 40Q68.7 40.7 68.9 41.3Q69.2 41.9 69.8 42.2Q70.3 42.5 71 42.5Q71.5 42.5 71.9 42.4Q72.3 42.2 72.6 42Q72.8 41.7 73 41.3L75 41.7Q74.7 42.4 74.2 43Q73.7 43.6 72.9 43.9Q72 44.2 71 44.2M68.6 38.5L73 38.5Q73 38 72.8 37.6Q72.5 37 72.1 36.6Q71.6 36.3 70.9 36.3Q70.2 36.3 69.7 36.6Q69.2 37 68.9 37.5Q68.7 38 68.6 38.5M80.4 44.2Q79.3 44.2 78.4 43.6Q77.5 43 77 42Q76.6 40.9 76.6 39.4Q76.6 37.8 77.1 36.8Q77.6 35.7 78.4 35.2Q79.3 34.6 80.4 34.6Q81.2 34.6 81.7 34.9Q82.3 35.2 82.6 35.5Q82.9 35.9 83 36.3L83.1 36.3L83.1 31.6L85.3 31.6L85.3 44L83.2 44L83.2 42.5L83 42.5Q82.9 42.9 82.5 43.2Q82.2 43.6 81.7 43.9Q81.2 44.2 80.4 44.2M81 42.4Q81.7 42.4 82.2 42Q82.7 41.6 82.9 41Q83.2 40.3 83.2 39.4Q83.2 38.5 82.9 37.8Q82.7 37.1 82.2 36.8Q81.7 36.4 81 36.4Q80.2 36.4 79.7 36.8Q79.3 37.2 79 37.8Q78.8 38.5 78.8 39.4Q78.8 40.2 79 40.9Q79.3 41.6 79.8 42Q80.2 42.4 81 42.4M87.7 31.6L89.9 31.6L89.9 44L87.7 44L87.7 31.6M94.4 38.6L94.4 44L92.3 44L92.3 34.7L94.3 34.7L94.3 36.6Q94.7 35.7 95.3 35.2Q96.1 34.6 97.2 34.6Q98.2 34.6 98.9 35Q99.6 35.4 100 36.2Q100.4 37 100.4 38.1L100.4 44L98.2 44L98.2 38.4Q98.2 37.5 97.7 37Q97.3 36.4 96.4 36.4Q95.8 36.4 95.4 36.7Q94.9 36.9 94.7 37.4Q94.4 37.9 94.4 38.6" fill="#FFF6EC"/><g transform="translate(228 26)" fill="none" stroke="#FF7A3D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></g></g></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="92" viewBox="0 0 300 92" role="img" aria-labelledby="t"><title id="t">LinkedIn</title><defs><clipPath id="card"><path d="M246 0a38 38 0 0 1 38 38L284 38a38 38 0 0 1 -38 38L38 76a38 38 0 0 1 -38 -38L0 38a38 38 0 0 1 38 -38Z"/></clipPath></defs><style>
+.rise{animation:rise .8s cubic-bezier(.22,1,.36,1) backwards}
+.fade{animation:fade .9s ease-out backwards}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .75s cubic-bezier(.34,1.56,.64,1) backwards}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 1s cubic-bezier(.34,1.4,.64,1) backwards}
+.drift{animation:drift 1.1s cubic-bezier(.22,1,.36,1) backwards}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.22,1,.36,1) backwards}
+.sweep{transform-box:fill-box;transform-origin:0 50%;animation:sweep .9s cubic-bezier(.65,0,.35,1) backwards}
+.roll{animation:roll 1.2s cubic-bezier(.16,1,.3,1) backwards}
+.draw{animation:draw 1.3s cubic-bezier(.65,0,.35,1) backwards}
+.float{animation:float 6.5s ease-in-out infinite alternate}
+.float2{animation:float2 8s ease-in-out infinite alternate}
+.twirl{transform-box:fill-box;transform-origin:center;animation:twirl 18s linear infinite}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.2s cubic-bezier(.2,.6,.4,1) infinite}
+.shine{animation:shine 6.5s cubic-bezier(.45,0,.2,1) infinite}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes fade{from{opacity:0}}
+@keyframes pop{from{opacity:0;transform:scale(.3)}}
+@keyframes spin{from{opacity:0;transform:rotate(-70deg) scale(.4)}}
+@keyframes drift{from{opacity:0;transform:translate(36px,-22px)}}
+@keyframes grow{from{transform:scaleY(0)}}
+@keyframes sweep{from{transform:scaleX(0)}}
+@keyframes roll{from{transform:translateY(var(--from))}}
+@keyframes draw{from{stroke-dasharray:1 3;stroke-dashoffset:1.02}to{stroke-dasharray:1 3;stroke-dashoffset:0}}
+@keyframes float{to{transform:translate(5px,-8px)}}
+@keyframes float2{to{transform:translate(-7px,6px) rotate(5deg)}}
+@keyframes twirl{to{transform:rotate(360deg)}}
+@keyframes pulse{0%{opacity:.6;transform:scale(1)}80%,100%{opacity:0;transform:scale(2.8)}}
+@keyframes shine{0%{transform:translateX(0)}24%,100%{transform:translateX(var(--to))}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style><g transform="translate(8 8)"><path d="M246 0a38 38 0 0 1 38 38L284 38a38 38 0 0 1 -38 38L38 76a38 38 0 0 1 -38 -38L0 38a38 38 0 0 1 38 -38Z" fill="#14100C"/><path d="M246 0.5a37.5 37.5 0 0 1 37.5 37.5L283.5 38a37.5 37.5 0 0 1 -37.5 37.5L38 75.5a37.5 37.5 0 0 1 -37.5 -37.5L0.5 38a37.5 37.5 0 0 1 37.5 -37.5Z" fill="none" stroke="#3B3027" stroke-width="1"/><g class="rise" style="animation-delay:0.30s"><g transform="translate(26 27) scale(0.92)" fill="none" stroke="#FF7A3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M8 10.5v6M8 7.5v.01M12 16.5v-6m0 3c0-1.7 1-2.6 2.4-2.6s2.1.9 2.1 2.6v3"/></g><path d="m68.9 44h-7.7v-12.4h2.3v10.5h5.4v1.9m4 0h-2.1v-9.3h2.1v9.3m-1.1-10.6h0q-.5 0-.8-.3-.4-.4-.4-.9h0q0-.5.4-.8.3-.4.8-.4h0q.6 0 .9.4.4.3.4.8h0q0 .5-.4.9-.3.3-.9.3m5.6 5.2h0v5.4h-2.2v-9.3h2l.1 1.9q.3-.9 1-1.4h0q.7-.6 1.8-.6h0q1 0 1.7.4.7.4 1.1 1.2.4.8.4 1.9h0v5.9h-2.1v-5.6q0-.9-.5-1.4-.5-.6-1.4-.6h0q-.5 0-1 .3-.4.2-.7.7-.2.5-.2 1.2m10.4 5.4h-2.2v-12.4h2.2v6.9h.1l3.4-3.8h2.5l-3.6 4 3.8 5.3h-2.6l-2.8-4-.8.9v3.1m11.2.2h0q-1.4 0-2.4-.6-1-.6-1.6-1.7-.5-1-.5-2.5h0q0-1.4.5-2.5.6-1.1 1.6-1.7.9-.6 2.3-.6h0q.8 0 1.6.3.7.3 1.3.8.6.6 1 1.5.3.9.3 2.1h0v.7h-6.5q.1.7.3 1.3h0q.3.6.9.9.5.3 1.2.3h0q.5 0 .9-.1.4-.2.7-.4.2-.3.4-.7h0l2 .4q-.3.7-.8 1.3-.5.6-1.3.9-.9.3-1.9.3m-2.4-5.7h0 4.4q0-.5-.2-.9h0q-.3-.6-.7-1-.5-.3-1.2-.3-.7 0-1.2.3-.5.4-.8.9h0q-.2.5-.3 1m11.8 5.7h0q-1.1 0-2-.6-.9-.6-1.4-1.6-.4-1.1-.4-2.6h0q0-1.6.5-2.6.5-1.1 1.3-1.6.9-.6 2-.6h0q.8 0 1.3.3.6.3.9.6.3.4.4.8h0 .1v-4.7h2.2v12.4h-2.1v-1.5h-.2q-.1.4-.5.7-.3.4-.8.7-.5.3-1.3.3m.6-1.8h0q.7 0 1.2-.4.5-.4.7-1 .3-.7.3-1.6h0q0-.9-.3-1.6-.2-.7-.7-1-.5-.4-1.2-.4h0q-.8 0-1.3.4-.4.4-.7 1-.2.7-.2 1.6h0q0 .8.2 1.5.3.7.8 1.1.4.4 1.2.4m6.7-10.8h2.2v12.4h-2.2v-12.4m6.7 7h0v5.4h-2.1v-9.3h2v1.9q.4-.9 1-1.4h0q.8-.6 1.9-.6h0q1 0 1.7.4.7.4 1.1 1.2.4.8.4 1.9h0v5.9h-2.2v-5.6q0-.9-.5-1.4-.4-.6-1.3-.6h0q-.6 0-1 .3-.5.2-.7.7-.3.5-.3 1.2" fill="#FFF6EC"/></g><g transform="translate(212 21)"><g class="pop" style="animation-delay:0.45s"><path d="M33 0a17 17 0 0 1 17 17L50 17a17 17 0 0 1 -17 17L17 34a17 17 0 0 1 -17 -17L0 17a17 17 0 0 1 17 -17Z" fill="#FF7A3D"/><path d="M17 17h16M27 11l6 6-6 6" fill="none" stroke="#14100C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g></g></g></svg>
