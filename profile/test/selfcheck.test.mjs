@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { streaks, sumLast, topLanguages, heatGrid, monthly, weekdayRhythm, activeDays, bestDay, fmtDay } from "../src/stats/derive.mjs";
+import { streaks, sumLast, topLanguages, heatGrid, monthly, weekdayRhythm, activeDays, bestDay, fmtDay, splitContributions } from "../src/stats/derive.mjs";
 import { sanitize, namespaceIds } from "../src/icons.mjs";
 import { validateProfile } from "../src/validate.mjs";
 import { SLOT } from "../src/cards/kit.mjs";
@@ -130,15 +130,18 @@ test("snapshot holds only public aggregates", () => {
   const snap = JSON.parse(readFileSync(path.join(ROOT, "data", "stats.json"), "utf8"));
   assert.deepEqual(Object.keys(snap).sort(), ["contrib", "languages", "user"]);
   assert.deepEqual(Object.keys(snap.user).sort(), ["createdAt", "followers", "login", "name", "publicRepos", "stars"]);
+  // The only private figure is one anonymous total; nothing else about private work is kept.
   assert.deepEqual(Object.keys(snap.contrib).sort(), [
-    "allTime", "currentStreak", "last12", "lastDate", "longestEnd", "longestStreak", "publicCommits", "publicPRs", "recent",
+    "allTime", "currentStreak", "last12", "lastDate", "longestEnd", "longestStreak", "privateContributions", "publicCommits", "publicPRs", "recent",
   ]);
   assert.deepEqual(Object.keys(snap.contrib.recent).sort(), ["counts", "levels", "start"]);
-  for (const k of ["allTime", "currentStreak", "last12", "longestStreak", "publicCommits", "publicPRs"])
+  for (const k of ["allTime", "currentStreak", "last12", "longestStreak", "privateContributions", "publicCommits", "publicPRs"])
     assert.ok(Number.isInteger(snap.contrib[k]) && snap.contrib[k] >= 0, `contrib.${k} is not a count`);
+  assert.ok(snap.contrib.privateContributions <= snap.contrib.allTime, "more private contributions than contributions");
   assert.match(snap.contrib.recent.counts, /^\d+(,\d+)*$/);
   assert.match(snap.contrib.recent.levels, /^[0-4]+$/);
-  assert.doesNotMatch(JSON.stringify(snap), /restricted|private|\w\/\w/i, "private data or a repository name");
+  assert.doesNotMatch(JSON.stringify(snap), /restricted|\w\/\w/i, "raw private-data field or a repository name (owner/name)");
+  assert.equal((JSON.stringify(snap).match(/private/gi) ?? []).length, 1, "'private' may appear once, as the single total");
   for (const l of snap.languages) assert.deepEqual(Object.keys(l).sort(), ["bytes", "color", "name"]);
 });
 
@@ -274,6 +277,33 @@ test("monthly: whole calendar months ending with the last entry's month, empty m
 test("weekdayRhythm: totals per weekday, Sunday first", () => {
   // 2026-12-20 is a Sunday
   assert.deepEqual(weekdayRhythm(mk([1, 2, 3, 4, 5, 6, 7, 10], "2026-12-20")), [11, 2, 3, 4, 5, 6, 7]);
+});
+
+test("splitContributions: public + private always adds back up to the total", () => {
+  assert.deepEqual(splitContributions(924, 624), { private: 624, public: 300 });
+  assert.deepEqual(splitContributions(924), { private: 0, public: 924 });
+  assert.deepEqual(splitContributions(10, 50), { private: 10, public: 0 }, "private can never exceed the total");
+  assert.deepEqual(splitContributions(10, -3), { private: 0, public: 10 });
+  assert.deepEqual(splitContributions(0, 5), { private: 0, public: 0 });
+  for (const [t, p] of [[917, 593], [1, 1], [500, 0], [7, 3]]) {
+    const s = splitContributions(t, p);
+    assert.equal(s.private + s.public, t);
+    assert.ok(s.private >= 0 && s.public >= 0);
+  }
+});
+
+test("the stats card says how much of its total is private, and that its tiles are public only", () => {
+  const snap = JSON.parse(readFileSync(path.join(ROOT, "data", "stats.json"), "utf8"));
+  const svg = read("stats.svg");
+  const title = svg.match(/<title id="t">([^<]+)<\/title>/)[1];
+  const priv = snap.contrib.privateContributions;
+  if (priv > 0) {
+    assert.match(title, new RegExp(`${priv.toLocaleString("en-US")} of them private \\(counts only\\)`));
+    assert.match(README, /of them private \(counts only\)/, "README alt text");
+  } else assert.doesNotMatch(title, /private/);
+  assert.match(title, /public commits/);
+  assert.match(title, /public PRs/);
+  assert.doesNotMatch(title, /pull requests/, "an unlabelled PR count would read as including private PRs");
 });
 
 test("fmtDay writes dates the way the cards print them", () => {

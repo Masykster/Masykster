@@ -115,6 +115,16 @@ export function heatGrid(contrib, cols = 16) {
   return grid;
 }
 
+/**
+ * The all-time total in two parts. The calendar already counts private work as anonymous numbers,
+ * so public + private always adds back up to the headline figure, whatever the inputs.
+ */
+export function splitContributions(allTime, privateCount = 0) {
+  const total = Math.max(0, allTime);
+  const priv = Math.min(Math.max(0, privateCount), total);
+  return { private: priv, public: total - priv };
+}
+
 export const fmt = (n) => Number(n).toLocaleString("en-US");
 
 const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -126,6 +136,7 @@ export function derive(snapshot, profile) {
   return {
     user: snapshot.user,
     contrib: snapshot.contrib,
+    split: splitContributions(snapshot.contrib.allTime, snapshot.contrib.privateContributions),
     languages: topLanguages(snapshot.languages, profile.languages),
     grid: heatGrid(snapshot.contrib, 53),
     monthly: monthly(days),
