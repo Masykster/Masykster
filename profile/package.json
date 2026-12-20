@@ -1,0 +1,19 @@
+{
+  "name": "profile-cards",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "generate": "node src/index.mjs",
+    "offline": "node src/index.mjs --offline",
+    "test": "node --test test/selfcheck.test.mjs"
+  },
+  "dependencies": {
+    "opentype.js": "^2.0.2"
+  },
+  "devDependencies": {
+    "@fontsource/bricolage-grotesque": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/jetbrains-mono": "^5.3.1"
+  }
+}

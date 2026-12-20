@@ -1,0 +1,24 @@
+{
+  "name": "Abdullah Masykur",
+  "handle": "Masykster",
+  "headline": "Fullstack Developer",
+  "tagline": "Laravel, React/Next.js apps, plus ESP32 IoT and Flutter experiments.",
+  "location": "Surabaya, ID",
+  "email": "masykur6060@gmail.com",
+  "website": "https://masykster.is-a.dev/",
+  "socials": [
+    { "label": "Gmail", "icon": "mail", "url": "mailto:masykur6060@gmail.com", "handle": "Say hello" },
+    { "label": "LinkedIn", "icon": "linkedin", "url": "https://www.linkedin.com/in/abdullahmasykur", "handle": "in/abdullahmasykur" },
+    { "label": "Instagram", "icon": "instagram", "url": "https://instagram.com/masykster", "handle": "@masykster" },
+    { "label": "Website", "icon": "globe", "url": "https://masykster.is-a.dev/", "handle": "masykster.is-a.dev" }
+  ],
+  "stack": {
+    "Languages and frameworks": ["php", "laravel", "js", "ts", "react", "nextjs", "astro", "tailwind", "nodejs", "py", "dart", "flutter"],
+    "Data and infra": ["mysql", "postgres", "firebase", "docker", "nginx", "apache"],
+    "Tools": ["git", "github", "vscode", "npm", "jupyter"]
+  },
+  "languages": {
+    "exclude": ["Jupyter Notebook"],
+    "limit": 6
+  }
+}
