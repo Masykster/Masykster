@@ -8,6 +8,10 @@ export function validateProfile(p) {
   if (!p.stack || !Object.keys(p.stack).length) throw new Error('data/profile.json: "stack" is required');
   for (const [group, ids] of Object.entries(p.stack))
     if (!Array.isArray(ids) || !ids.length) throw new Error(`data/profile.json: stack group "${group}" is empty`);
+  if (p.status != null && typeof p.status !== "string") throw new Error('data/profile.json: "status" must be text');
+  if (p.focus != null && (!Array.isArray(p.focus) || p.focus.some((f) => typeof f !== "string" || !f)))
+    throw new Error('data/profile.json: "focus" must be a list of words');
+  p.focus = p.focus ?? [];
   p.languages = { exclude: [], limit: 6, ...p.languages };
   return p;
 }

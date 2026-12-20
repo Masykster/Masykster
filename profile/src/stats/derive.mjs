@@ -23,11 +23,48 @@ export function streaks(days) {
   return { current, longest, longestEnd };
 }
 
-/** Sum of the last n calendar days ending at the last entry. */
-export function sumLast(days, n) {
-  if (!days.length) return 0;
+/** The last n calendar days ending at the last entry. */
+const lastN = (days, n) => {
+  if (!days.length) return [];
   const cutoff = t(days.at(-1).date) - (n - 1) * DAY;
-  return days.filter((d) => t(d.date) >= cutoff).reduce((s, d) => s + d.c, 0);
+  return days.filter((d) => t(d.date) >= cutoff);
+};
+
+/** Sum of the last n calendar days ending at the last entry. */
+export const sumLast = (days, n) => lastN(days, n).reduce((s, d) => s + d.c, 0);
+export const activeDays = (days, n = 365) => lastN(days, n).filter((d) => d.c > 0).length;
+
+/** Busiest single day in the last n days (earliest wins a tie). */
+export function bestDay(days, n = 365) {
+  let best = { count: 0, date: null };
+  for (const d of lastN(days, n)) if (d.c > best.count) best = { count: d.c, date: d.date };
+  return best;
+}
+
+/** Contributions per weekday, Sunday first, over the last n days. */
+export function weekdayRhythm(days, n = 365) {
+  const w = [0, 0, 0, 0, 0, 0, 0];
+  for (const d of lastN(days, n)) w[new Date(t(d.date)).getUTCDay()] += d.c;
+  return w;
+}
+
+/** Totals for the n calendar months ending with the month of the last entry, oldest first. */
+export function monthly(days, n = 12) {
+  if (!days.length) return [];
+  const last = days.at(-1).date;
+  let y = Number(last.slice(0, 4));
+  let m = Number(last.slice(5, 7));
+  const keys = [];
+  for (let i = 0; i < n; i++) {
+    keys.unshift(`${y}-${String(m).padStart(2, "0")}`);
+    if (--m === 0) { m = 12; y--; }
+  }
+  const sums = new Map(keys.map((k) => [k, 0]));
+  for (const d of days) {
+    const k = d.date.slice(0, 7);
+    if (sums.has(k)) sums.set(k, sums.get(k) + d.c);
+  }
+  return keys.map((k) => ({ month: k, count: sums.get(k) }));
 }
 
 /** Top languages with percentages that always sum to 100 (rest is grouped as "Other"). */
@@ -48,18 +85,22 @@ export function topLanguages(languages, { limit = 6, exclude = [] } = {}) {
   return rows.map((r, i) => ({ ...r, pct: tenths[i] / 10 }));
 }
 
+/** The compact `recent` strings from the snapshot, expanded to [{date, c, l}]. */
+export function recentDays(contrib) {
+  const counts = contrib.recent.counts.split(",").map(Number);
+  const levels = [...contrib.recent.levels].map(Number);
+  const start = t(contrib.recent.start);
+  return counts.map((c, i) => ({ date: fmtDate(start + i * DAY), c, l: levels[i] ?? 0 }));
+}
+
 /**
  * Heatmap grid ending at the last date: columns are weeks (Sunday first), rows are weekdays.
  * Returns cols arrays of 7 cells ({level, count, date} or null for days after the last date).
  */
 export function heatGrid(contrib, cols = 16) {
-  const counts = contrib.recent.counts.split(",").map(Number);
-  const levels = [...contrib.recent.levels].map(Number);
-  const start = t(contrib.recent.start);
-  const byDate = new Map(counts.map((c, i) => [fmtDate(start + i * DAY), { count: c, level: levels[i] }]));
+  const byDate = new Map(recentDays(contrib).map((d) => [d.date, { count: d.c, level: d.l }]));
   const last = t(contrib.lastDate);
-  const weekday = new Date(last).getUTCDay();
-  const lastWeekStart = last - weekday * DAY;
+  const lastWeekStart = last - new Date(last).getUTCDay() * DAY;
   const grid = [];
   for (let c = 0; c < cols; c++) {
     const colStart = lastWeekStart - (cols - 1 - c) * 7 * DAY;
@@ -76,11 +117,20 @@ export function heatGrid(contrib, cols = 16) {
 
 export const fmt = (n) => Number(n).toLocaleString("en-US");
 
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** 2026-12-04 -> "4 Dec 2026" */
+export const fmtDay = (iso) => (iso ? `${Number(iso.slice(8, 10))} ${MON[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}` : "");
+
 export function derive(snapshot, profile) {
+  const days = recentDays(snapshot.contrib);
   return {
     user: snapshot.user,
     contrib: snapshot.contrib,
     languages: topLanguages(snapshot.languages, profile.languages),
-    grid: heatGrid(snapshot.contrib),
+    grid: heatGrid(snapshot.contrib, 53),
+    monthly: monthly(days),
+    weekday: weekdayRhythm(days),
+    activeDays: activeDays(days),
+    bestDay: bestDay(days),
   };
 }

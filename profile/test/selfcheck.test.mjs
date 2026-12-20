@@ -5,16 +5,23 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { streaks, sumLast, topLanguages, heatGrid } from "../src/stats/derive.mjs";
+import { streaks, sumLast, topLanguages, heatGrid, monthly, weekdayRhythm, activeDays, bestDay, fmtDay } from "../src/stats/derive.mjs";
 import { sanitize, namespaceIds } from "../src/icons.mjs";
 import { validateProfile } from "../src/validate.mjs";
 import { SLOT } from "../src/cards/kit.mjs";
+import { LOUD, PAL, THEMES, contrast } from "../src/render/theme.mjs";
+import { squirclePath } from "../src/render/shapes.mjs";
+import { CSS, rollNumber } from "../src/render/motion.mjs";
+import { canvas } from "../src/render/canvas.mjs";
+import { loadFonts, compactPath } from "../src/render/text.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CARDS = path.join(ROOT, "dist", "cards");
 const README = readFileSync(path.join(ROOT, "..", "README.md"), "utf8");
 const files = readdirSync(CARDS).filter((f) => f.endsWith(".svg"));
 const read = (f) => readFileSync(path.join(CARDS, f), "utf8");
+const ANIMATIONS = ["rise", "fade", "pop", "spin", "drift", "grow", "sweep", "roll", "draw", "float", "float2", "twirl", "pulse", "shine"];
+const REDUCED = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}";
 
 // ---------- generated cards ----------
 
@@ -26,12 +33,47 @@ test("every card is inert, titled, small and timestamp-free", () => {
     assert.ok(svg.startsWith("<svg "), `${f}: not an svg`);
     assert.match(svg, /<title id="t">[^<]+<\/title>/, `${f}: missing <title>`);
     assert.ok(Buffer.byteLength(svg) <= 150 * 1024, `${f}: over 150 KB`);
-    assert.doesNotMatch(svg, /<(script|foreignObject|image|use|iframe|a)\b/i, `${f}: forbidden element`);
+    assert.doesNotMatch(svg, /<(script|foreignObject|image|iframe|a|animate\w*|set)\b/i, `${f}: forbidden element`);
     assert.doesNotMatch(svg, /\son[a-z]+\s*=/i, `${f}: event handler`);
     assert.doesNotMatch(svg.replace(/xmlns="http:\/\/www\.w3\.org\/2000\/svg"/, ""), /https?:\/\//, `${f}: external URL`);
-    assert.doesNotMatch(svg, /href\s*=|@import|url\(\s*["']?(?!#)/i, `${f}: external reference`);
+    assert.doesNotMatch(svg, /@import|xlink:href/i, `${f}: external reference`);
     assert.doesNotMatch(svg, /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/, `${f}: timestamp (would dirty the daily commit)`);
-    assert.match(svg, /prefers-reduced-motion/, `${f}: motion is not gated`);
+  }
+});
+
+test("references stay inside the file: <use> and url() only point at ids defined there, once", () => {
+  for (const f of files) {
+    const svg = read(f);
+    const all = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    const ids = new Set(all);
+    assert.equal(ids.size, all.length, `${f}: duplicate id`);
+    for (const [, ref] of svg.matchAll(/\shref="([^"]*)"/g)) {
+      assert.match(ref, /^#/, `${f}: href="${ref}" is not internal`);
+      assert.ok(ids.has(ref.slice(1)), `${f}: href="${ref}" points nowhere`);
+    }
+    for (const [, ref] of svg.matchAll(/url\(\s*["']?([^)"']*)/g)) {
+      assert.match(ref, /^#/, `${f}: url(${ref}) is not internal`);
+      assert.ok(ids.has(ref.slice(1)), `${f}: url(${ref}) points nowhere`);
+    }
+  }
+});
+
+test("motion: reduced motion stops everything, entrances let go when done", () => {
+  assert.ok(CSS.includes(REDUCED), "reduced-motion override missing from the CSS");
+  // `both`/`forwards` would keep finished entrances composited (soft text in Chrome)
+  assert.doesNotMatch(CSS, /\b(both|forwards)\b/, "an entrance keeps its effect after it ends");
+  for (const f of files) assert.ok(read(f).includes(REDUCED), `${f}: motion is not gated by prefers-reduced-motion`);
+});
+
+test("motion: animated elements never carry their own transform, and every class has CSS", () => {
+  for (const f of files) {
+    const svg = read(f);
+    for (const [tag, cls] of svg.matchAll(/<[a-zA-Z]+\b[^>]*\bclass="([\w-]+)"[^>]*>/g)) {
+      assert.ok(ANIMATIONS.includes(cls), `${f}: unknown class "${cls}"`);
+      assert.ok(CSS.includes(`.${cls}{`), `${f}: class "${cls}" has no CSS`);
+      // a CSS transform replaces the transform attribute, so this element would jump
+      assert.doesNotMatch(tag, /\stransform=/, `${f}: animated element with a transform attribute: ${tag.slice(0, 90)}`);
+    }
   }
 });
 
@@ -51,6 +93,11 @@ test("each card is drawn at exactly its slot width", () => {
     assert.equal(m[1], m[3]);
     assert.equal(m[2], m[4]);
   }
+});
+
+test("half tiles that share a row share a height", () => {
+  const h = (f) => +read(f).match(/height="(\d+)"/)[1];
+  assert.equal(h("stats.svg"), h("activity.svg"), "stats and activity sit side by side");
 });
 
 // ---------- README ----------
@@ -83,8 +130,104 @@ test("snapshot holds only public aggregates", () => {
   const snap = JSON.parse(readFileSync(path.join(ROOT, "data", "stats.json"), "utf8"));
   assert.deepEqual(Object.keys(snap).sort(), ["contrib", "languages", "user"]);
   assert.deepEqual(Object.keys(snap.user).sort(), ["createdAt", "followers", "login", "name", "publicRepos", "stars"]);
-  assert.doesNotMatch(JSON.stringify(snap), /restricted|private/i);
+  assert.deepEqual(Object.keys(snap.contrib).sort(), [
+    "allTime", "currentStreak", "last12", "lastDate", "longestEnd", "longestStreak", "publicCommits", "publicPRs", "recent",
+  ]);
+  assert.deepEqual(Object.keys(snap.contrib.recent).sort(), ["counts", "levels", "start"]);
+  for (const k of ["allTime", "currentStreak", "last12", "longestStreak", "publicCommits", "publicPRs"])
+    assert.ok(Number.isInteger(snap.contrib[k]) && snap.contrib[k] >= 0, `contrib.${k} is not a count`);
+  assert.match(snap.contrib.recent.counts, /^\d+(,\d+)*$/);
+  assert.match(snap.contrib.recent.levels, /^[0-4]+$/);
+  assert.doesNotMatch(JSON.stringify(snap), /restricted|private|\w\/\w/i, "private data or a repository name");
   for (const l of snap.languages) assert.deepEqual(Object.keys(l).sort(), ["bytes", "color", "name"]);
+});
+
+// ---------- design tokens ----------
+
+/** Mix two hex colours: t of `top` over `base`. */
+const mix = (top, base, t) =>
+  `#${[0, 2, 4]
+    .map((i) => Math.round(parseInt(top.slice(1 + i, 3 + i), 16) * t + parseInt(base.slice(1 + i, 3 + i), 16) * (1 - t)).toString(16).padStart(2, "0"))
+    .join("")}`;
+
+test("text stays readable: WCAG AA (4.5:1) on every card surface", () => {
+  const check = (fg, bg, what) => assert.ok(contrast(fg, bg) >= 4.5, `${what}: ${contrast(fg, bg).toFixed(2)}:1`);
+  for (const [name, c] of Object.entries(LOUD)) for (const k of ["fg", "sub", "accent"]) check(c[k], c.bg, `${name}.${k}`);
+  for (const t of Object.values(THEMES)) for (const k of ["text", "muted", "accent"]) check(t[k], t.surface, `${t.name}.${k}`);
+  // stats counters sit on paper at 10% over cobalt
+  const tile = mix(LOUD.stats.fg, LOUD.stats.bg, 0.1);
+  check(LOUD.stats.fg, tile, "stats tile text");
+  check(LOUD.stats.sub, tile, "stats tile label");
+  // buttons, the status pill, the running-streak sticker
+  check(PAL.ink, PAL.orange, "primary button");
+  check(PAL.paper, PAL.ink, "dark button");
+  check(PAL.ink, PAL.butter, "status pill");
+  check(LOUD.activity.bg, LOUD.activity.fg, "streak sticker");
+});
+
+/** Absolute endpoints and control points of a squircle path (M/L absolute; c/a relative). */
+function points(d) {
+  const out = [];
+  let x = 0, y = 0;
+  for (const [, cmd, args] of d.matchAll(/([MLcaZ])([^MLcaZ]*)/g)) {
+    const n = (args.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+    if (cmd === "M" || cmd === "L") [x, y] = n;
+    else if (cmd === "c") {
+      out.push([x + n[0], y + n[1]], [x + n[2], y + n[3]]);
+      x += n[4];
+      y += n[5];
+    } else if (cmd === "a") {
+      x += n[5];
+      y += n[6];
+    }
+    out.push([x, y]);
+  }
+  return out;
+}
+
+test("squircle: closed, and every point and control point stays inside its box", () => {
+  for (const [w, h, r] of [[100, 60, 20], [434, 544, 30], [50, 34, 17], [30, 120, 15], [10, 10, 40], [884, 76, 38]]) {
+    const d = squirclePath(5, 7, w, h, r);
+    assert.match(d, /Z$/);
+    for (const [px, py] of points(d)) {
+      assert.ok(px >= 5 - 0.02 && px <= 5 + w + 0.02, `x ${px} outside ${w}x${h} r${r}`);
+      assert.ok(py >= 7 - 0.02 && py <= 7 + h + 0.02, `y ${py} outside ${w}x${h} r${r}`);
+    }
+  }
+  assert.equal(squirclePath(0, 0, 10, 10, 0), "M0 0h10v10h-10Z");
+});
+
+test("compactPath: relative output lands on the same rounded points", () => {
+  const cmds = [
+    { type: "M", x: 10.04, y: 20.06 },
+    { type: "L", x: 15.5, y: 20.06 },
+    { type: "Q", x1: 16, y1: 21, x: 15.5, y: 25.25 },
+    { type: "C", x1: 14, y1: 26, x2: 12, y2: 26, x: 10.04, y: 25.25 },
+    { type: "Z" },
+    { type: "M", x: 30, y: 30 },
+    { type: "L", x: 30, y: 31.5 },
+    { type: "Z" },
+  ];
+  assert.equal(compactPath(cmds), "m10 20.1h5.5q.5.9 0 5.2c-1.5.7-3.5.7-5.5 0zm20 9.9v1.5z");
+});
+
+test("odometer: every column starts on 0 and lands on its own digit at the baseline", () => {
+  loadFonts();
+  const c = canvas("test");
+  const size = 50;
+  const y = 100;
+  const value = "907";
+  const out = rollNumber(c, 0, y, value, { size, fill: "#000" });
+  const cols = [...out.matchAll(/<g class="roll" style="--from:([\d.]+)px;[^"]*">(.*?)<\/g>/g)];
+  assert.equal(cols.length, value.length);
+  [...value].forEach((digit, i) => {
+    assert.equal(Number(cols[i][1]), +(Number(digit) * size * 1.2).toFixed(2), `column ${i} starts at the wrong offset`);
+    const onBaseline = [...cols[i][2].matchAll(/<use href="#(\w+)" transform="translate\([\d.-]+ ([\d.-]+)\)/g)].filter(
+      (m) => Math.abs(Number(m[2]) - y) < 0.01,
+    );
+    assert.equal(onBaseline.length, 1);
+    assert.equal(onBaseline[0][1], c.glyph("display", digit), `column ${i} does not land on ${digit}`);
+  });
 });
 
 // ---------- derive ----------
@@ -110,6 +253,34 @@ test("sumLast covers n days ending at the last entry", () => {
   assert.equal(sumLast([], 5), 0);
 });
 
+test("activeDays and bestDay only look at the last n days", () => {
+  const d = mk([9, 0, 1, 0, 2]);
+  assert.equal(activeDays(d, 3), 2);
+  assert.deepEqual(bestDay(d, 3), { count: 2, date: "2026-01-05" });
+  assert.deepEqual(bestDay(d, 99), { count: 9, date: "2026-01-01" });
+  assert.deepEqual(bestDay([], 5), { count: 0, date: null });
+});
+
+test("monthly: whole calendar months ending with the last entry's month, empty months included", () => {
+  assert.deepEqual(monthly(mk([1, 2, 3], "2026-03-30"), 3), [
+    { month: "2026-02", count: 0 },
+    { month: "2026-03", count: 3 },
+    { month: "2026-04", count: 3 },
+  ]);
+  assert.deepEqual(monthly(mk([5], "2026-01-15"), 2).map((m) => m.month), ["2025-12", "2026-01"]);
+  assert.deepEqual(monthly([], 12), []);
+});
+
+test("weekdayRhythm: totals per weekday, Sunday first", () => {
+  // 2026-12-20 is a Sunday
+  assert.deepEqual(weekdayRhythm(mk([1, 2, 3, 4, 5, 6, 7, 10], "2026-12-20")), [11, 2, 3, 4, 5, 6, 7]);
+});
+
+test("fmtDay writes dates the way the cards print them", () => {
+  assert.equal(fmtDay("2026-12-02"), "2 Dec 2026");
+  assert.equal(fmtDay(null), "");
+});
+
 test("topLanguages: percentages total exactly 100 and respect exclude/limit", () => {
   const langs = [
     { name: "A", color: "#111", bytes: 500 },
@@ -124,24 +295,29 @@ test("topLanguages: percentages total exactly 100 and respect exclude/limit", ()
   assert.deepEqual(topLanguages([], {}), []);
 });
 
-test("heatGrid: 16 weeks, 7 rows, no cell after the last date", () => {
+test("heatGrid: whole weeks, 7 rows, no cell after the last date", () => {
   // 2026-12-20 is a Sunday, so the last column holds exactly one day.
-  const n = 140;
+  const n = 371;
   const start = new Date(Date.parse("2026-12-20T00:00:00Z") - (n - 1) * 86400000).toISOString().slice(0, 10);
-  const grid = heatGrid({ lastDate: "2026-12-20", recent: { start, counts: Array(n).fill(2).join(","), levels: "3".repeat(n) } }, 16);
-  assert.equal(grid.length, 16);
-  assert.ok(grid.every((c) => c.length === 7));
-  assert.equal(grid.at(-1).filter(Boolean).length, 1);
-  assert.equal(grid.at(-1)[0].date, "2026-12-20");
-  assert.equal(grid[0].filter(Boolean).length, 7);
+  const contrib = { lastDate: "2026-12-20", recent: { start, counts: Array(n).fill(2).join(","), levels: "3".repeat(n) } };
+  for (const cols of [16, 53]) {
+    const grid = heatGrid(contrib, cols);
+    assert.equal(grid.length, cols);
+    assert.ok(grid.every((c) => c.length === 7));
+    assert.equal(grid.at(-1).filter(Boolean).length, 1);
+    assert.equal(grid.at(-1)[0].date, "2026-12-20");
+    assert.equal(grid[0].filter(Boolean).length, 7);
+    assert.ok(grid.flat().filter(Boolean).every((d) => d.level === 3 && d.count === 2));
+  }
 });
 
 // ---------- icons and profile ----------
 
-test("sanitize accepts plain vectors and rejects raster, scripts and external refs", () => {
+test("sanitize accepts plain vectors and rejects raster, scripts, <use> and external refs", () => {
   assert.match(sanitize('<svg viewBox="0 0 8 8" xmlns="x"><path d="M0 0h8v8z"/></svg>', "ok"), /^<svg viewBox="0 0 8 8">/);
   assert.throws(() => sanitize('<svg viewBox="0 0 8 8"><image href="data:image/png;base64,AAAA"/></svg>', "x"), /disallowed/);
   assert.throws(() => sanitize('<svg viewBox="0 0 8 8"><script>1</script></svg>', "x"), /disallowed/);
+  assert.throws(() => sanitize('<svg viewBox="0 0 8 8"><use href="#a"/></svg>', "x"), /disallowed/);
   assert.throws(() => sanitize('<svg viewBox="0 0 8 8"><path onclick="x()" d="M0 0"/></svg>', "x"), /event handler/);
   assert.throws(() => sanitize('<svg viewBox="0 0 8 8"><path fill="url(https://e.com/a)" d="M0 0"/></svg>', "x"), /external/);
 });
@@ -152,10 +328,16 @@ test("namespaceIds rewrites ids, url() and fragment hrefs together", () => {
   assert.match(out, /url\(#p-g\)/);
 });
 
-test("validateProfile names the missing field", () => {
+test("validateProfile names the missing field and checks the optional ones", () => {
   const good = JSON.parse(readFileSync(path.join(ROOT, "data", "profile.json"), "utf8"));
   assert.doesNotThrow(() => validateProfile(structuredClone(good)));
   assert.throws(() => validateProfile({ ...good, tagline: "" }), /"tagline"/);
   assert.throws(() => validateProfile({ ...good, socials: [] }), /"socials"/);
   assert.throws(() => validateProfile({ ...good, stack: { Tools: [] } }), /Tools/);
+  assert.throws(() => validateProfile({ ...structuredClone(good), focus: "Laravel" }), /"focus"/);
+  assert.throws(() => validateProfile({ ...structuredClone(good), status: 1 }), /"status"/);
+  const bare = structuredClone(good);
+  delete bare.status;
+  delete bare.focus;
+  assert.deepEqual(validateProfile(bare).focus, []);
 });

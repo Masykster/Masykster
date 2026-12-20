@@ -1,18 +1,10 @@
-// "Connect" heading plus one small card per social link. Glyphs are drawn here as plain strokes
-// (no brand artwork), so each link is its own SVG wrapped in <a href> by the README generator.
+// Neutral tiles (follow the GitHub theme): the "Connect" heading plus one small card per social
+// link, each its own SVG so the README can wrap it in <a href>.
 import { R } from "../render/theme.mjs";
 import { text, fitSize, measure } from "../render/text.mjs";
-import { delay } from "../render/svg.mjs";
-
-const GLYPH = {
-  mail: `<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3.8 7.6 12 13.4l8.2-5.8"/>`,
-  linkedin: `<rect x="3" y="3" width="18" height="18" rx="4.5"/><path d="M8 10.5v6M8 7.5v.01M12 16.5v-6m0 3c0-1.7 1-2.6 2.4-2.6s2.1.9 2.1 2.6v3"/>`,
-  instagram: `<rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><path d="M17.3 6.7v.01"/>`,
-  globe: `<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.4 3.9 5.4 3.9 9s-1.3 6.6-3.9 9c-2.6-2.4-3.9-5.4-3.9-9S9.4 5.4 12 3Z"/>`,
-};
-
-export const glyph = (name, color, x, y, size) =>
-  `<g transform="translate(${x} ${y}) scale(${size / 24})" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPH[name]}</g>`;
+import { at, drawOn } from "../render/motion.mjs";
+import { shape, n2 } from "../render/shapes.mjs";
+import { caption, glyph } from "./kit.mjs";
 
 export function tiles({ profile }) {
   const heading = {
@@ -21,14 +13,18 @@ export function tiles({ profile }) {
     group: "h-connect",
     alt: "Connect",
     draw: (t) => {
-      const w = measure("display", "Connect", 30);
+      const note = "find me around the web";
+      const titleW = measure("display", "Connect", 30);
+      const lineX = 52 + titleW + 18;
+      const lineEnd = 884 - 20 - measure("mono", note, 12) - 18;
       return {
-        h: 64,
+        h: 68,
         body:
-          `<g class="rise">${text("display", "Connect", 20, 38, 30, { fill: t.text })}</g>` +
-          `<rect class="grow" ${delay(0.1)} x="${20 + w + 18}" y="29" width="${884 - 20 - (20 + w + 18)}" height="2" rx="1" fill="${t.stroke}"/>`,
+          at("spin", shape.sparkle(30, 30, 11, t.accent), 0.05) +
+          at("rise", text("display", "Connect", 52, 40, 30, { fill: t.text }), 0.1) +
+          `<path d="M${n2(lineX)} 30H${n2(lineEnd)}" stroke="${t.stroke}" stroke-width="2" stroke-linecap="round"${drawOn(0.2)}/>` +
+          at("fade", caption(note, 884 - 20, 34, t.muted, { anchor: "end" }), 0.35),
         bg: "none",
-        stroke: null,
         r: 0,
         title: "Connect",
       };
@@ -43,19 +39,16 @@ export function tiles({ profile }) {
     alt: `${s.label}: ${s.handle}`,
     draw: (t) => {
       const cw = 209;
-      const size = fitSize("mono", s.handle, 11.5, cw - 68 - 14);
+      const size = fitSize("mono", s.handle, 11.5, cw - 70 - 14);
+      const d = 0.1 + i * 0.08;
       return {
         h: 96,
         body:
-          `<rect x="16" y="20" width="40" height="40" rx="12" fill="${t.soft}"/>` +
-          glyph(s.icon, t.accent, 25, 29, 22) +
-          `<g class="rise" ${delay(0.05 + i * 0.07)}>` +
-          text("textSemi", s.label, 68, 38, 15, { fill: t.text }) +
-          text("mono", s.handle, 68, 58, size, { fill: t.muted }) +
-          `</g>`,
+          at("pop", `<circle cx="36" cy="40" r="21" fill="${t.accent}"/>` + glyph(s.icon, t.surface, 25, 29, 22), d) +
+          at("rise", text("textSemi", s.label, 70, 37, 15.5, { fill: t.text }) + text("mono", s.handle, 70, 57, size, { fill: t.muted }), d + 0.08),
         bg: t.surface,
         stroke: t.stroke,
-        r: R.tile,
+        r: 22,
         title: `${s.label}: ${s.handle}`,
       };
     },
