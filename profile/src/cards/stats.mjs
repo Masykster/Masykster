@@ -1,11 +1,12 @@
-// Loud half card in cobalt: all-time contributions on an odometer, twelve monthly bars that grow in,
-// and six counters. Same in light and dark.
+// Loud half card in cobalt: all-time contributions on an odometer (private work included, shown as
+// one anonymous total next to the public part), twelve monthly bars that grow in, and six counters
+// (commits, PRs and repos are public only, and labelled so). Same in light and dark.
 import { LOUD, PAL, R } from "../render/theme.mjs";
-import { text, fitSize } from "../render/text.mjs";
+import { text, measure, fitSize } from "../render/text.mjs";
 import { inner } from "../render/svg.mjs";
 import { canvas } from "../render/canvas.mjs";
 import { motion, deco, at, rollNumber } from "../render/motion.mjs";
-import { shape, sq } from "../render/shapes.mjs";
+import { shape, sq, squirclePath, n2 } from "../render/shapes.mjs";
 import { fmt } from "../stats/derive.mjs";
 import { caption, arrowBadge } from "./kit.mjs";
 
@@ -22,7 +23,10 @@ export function tiles({ profile, stats }) {
       slot: "half",
       group: "stats",
       href: `https://github.com/${profile.handle}`,
-      alt: `${fmt(stats.contrib.allTime)} contributions on GitHub, ${fmt(stats.contrib.last12)} in the last 12 months`,
+      alt:
+        `${fmt(stats.contrib.allTime)} contributions on GitHub` +
+        (stats.split.private > 0 ? `, ${fmt(stats.split.private)} of them private (counts only)` : "") +
+        `, ${fmt(stats.contrib.last12)} in the last 12 months`,
       draw: () => draw(stats),
     },
   ];
@@ -43,10 +47,41 @@ function draw(s) {
   b += m.rise(text("textSemi", "contributions, all time", P, bigY + 32, 17, { fill: C.fg }));
   b += m.rise(caption(`+${fmt(s.contrib.last12)} in the last 12 months`, P, bigY + 56, C.accent));
 
+  // The headline already includes private work (GitHub reports it as anonymous counts), so say so:
+  // one capsule split into private and public, with the two numbers underneath. Skipped when
+  // nothing is private, and the chart below then takes the room back.
+  const { private: priv, public: pub } = s.split;
+  const hasSplit = priv > 0;
+  if (hasSplit) {
+    const barY = bigY + 72;
+    const barH = 12;
+    const barW = cw - 2 * P;
+    const clip = c.id("split");
+    c.def(`<clipPath id="${clip}"><path d="${squirclePath(P, barY, barW, barH, barH / 2)}"/></clipPath>`);
+    const wPriv = (priv / (priv + pub)) * barW;
+    b +=
+      `<g clip-path="url(#${clip})">` +
+      at("sweep", `<rect x="${n2(P)}" y="${barY}" width="${n2(Math.max(2, wPriv - (pub ? 3 : 0)))}" height="${barH}" fill="${C.accent}"/>`, 0.5) +
+      (pub ? at("sweep", `<rect x="${n2(P + wPriv)}" y="${barY}" width="${n2(barW - wPriv)}" height="${barH}" fill="${C.fg}" fill-opacity=".3"/>`, 0.62) : "") +
+      `</g>`;
+    const ly = barY + barH + 22;
+    const privLabel = `${fmt(priv)} private`;
+    const pubLabel = `${fmt(pub)} public`;
+    const pubX = P + 14 + measure("mono", privLabel, 11) + 20;
+    b += m.rise(
+      `<circle cx="${n2(P + 4)}" cy="${n2(ly - 4)}" r="4" fill="${C.accent}"/>` +
+        caption(privLabel, P + 14, ly, C.fg, { size: 11 }) +
+        `<circle cx="${n2(pubX + 4)}" cy="${n2(ly - 4)}" r="4" fill="${C.fg}" fill-opacity=".3"/>` +
+        caption(pubLabel, pubX + 14, ly, C.fg, { size: 11 }) +
+        caption("counts only", cw - P, ly, C.sub, { size: 11, anchor: "end" }),
+      { extra: 0.2 },
+    );
+  }
+
   // Twelve months of contributions. The busiest month is butter and labelled.
   const months = s.monthly;
-  const chartTop = bigY + 94;
-  const chartH = 92;
+  const chartTop = bigY + (hasSplit ? 136 : 94);
+  const chartH = hasSplit ? 60 : 92;
   const base = chartTop + chartH;
   const gap = 8;
   const bw = (cw - 2 * P - gap * 11) / 12;
@@ -66,13 +101,13 @@ function draw(s) {
   // Six counters in translucent tiles, each on its own odometer.
   const cells = [
     [s.contrib.publicCommits, "public commits"],
-    [s.contrib.publicPRs, "pull requests"],
+    [s.contrib.publicPRs, "public PRs"],
     [s.user.publicRepos, "public repos"],
     [s.user.followers, "followers"],
     [s.activeDays, "active days"],
     [s.bestDay.count, "best day"],
   ];
-  const gridTop = base + 40;
+  const gridTop = base + (hasSplit ? 34 : 40);
   const g = 10;
   const tw = (cw - 2 * P - 2 * g) / 3;
   const th = (ch - P - gridTop - g) / 2;
@@ -102,7 +137,9 @@ function draw(s) {
     defs: c.defs(),
     bg: C.bg,
     title:
-      `${fmt(s.contrib.allTime)} contributions since joining GitHub, ${fmt(s.contrib.last12)} in the last 12 months. ` +
+      `${fmt(s.contrib.allTime)} contributions since joining GitHub` +
+      (hasSplit ? `, ${fmt(priv)} of them private (counts only) and ${fmt(pub)} public` : "") +
+      `; ${fmt(s.contrib.last12)} in the last 12 months. ` +
       cells.map(([v, l]) => `${fmt(v)} ${l}`).join(", "),
   };
 }
