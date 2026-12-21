@@ -1,6 +1,7 @@
 name: Regenerate profile cards
 
 # Rebuilds README.md and every SVG card in profile/dist/cards from live public GitHub data.
+# The result is also mirrored to the GitLab profile project (see "Mirror to GitLab" below).
 # Loop safety: the bot commit only touches README.md, profile/dist/**, profile/data/stats.json and
 # profile/assets/icons/**, all excluded from the push trigger below. Pushes made with GITHUB_TOKEN
 # never start workflows anyway.
@@ -69,6 +70,13 @@ jobs:
             git pull --rebase
           done
           git push
+
+      # Copies README.md and the cards to the GitLab profile project. The token is given to this
+      # step only, after npm and the generator have finished. Skipped when the secret is not set.
+      - name: Mirror to GitLab
+        env:
+          GITLAB_TOKEN: ${{ secrets.GITLAB_TOKEN }}
+        run: bash .github/scripts/mirror-gitlab.sh
 
       - name: Open or update tracking issue on failure
         if: failure()
