@@ -9,7 +9,9 @@ import { streaks, sumLast, topLanguages, heatGrid, monthly, weekdayRhythm, activ
 import { sanitize, namespaceIds } from "../src/icons.mjs";
 import { validateProfile } from "../src/validate.mjs";
 import { SLOT } from "../src/cards/kit.mjs";
-import { LOUD, PAL, THEMES, contrast } from "../src/render/theme.mjs";
+import { GEL, LOUD, PAL, THEMES, contrast } from "../src/render/theme.mjs";
+import { KEY_TINT } from "../src/cards/stats.mjs";
+import { HEAT_COLOR } from "../src/cards/activity.mjs";
 import { squirclePath } from "../src/render/shapes.mjs";
 import { CSS, rollNumber } from "../src/render/motion.mjs";
 import { canvas } from "../src/render/canvas.mjs";
@@ -20,7 +22,7 @@ const CARDS = path.join(ROOT, "dist", "cards");
 const README = readFileSync(path.join(ROOT, "..", "README.md"), "utf8");
 const files = readdirSync(CARDS).filter((f) => f.endsWith(".svg"));
 const read = (f) => readFileSync(path.join(CARDS, f), "utf8");
-const ANIMATIONS = ["rise", "fade", "pop", "spin", "drift", "grow", "sweep", "roll", "draw", "float", "float2", "twirl", "pulse", "shine"];
+const ANIMATIONS = ["rise", "fade", "pop", "spin", "grow", "sweep", "roll", "draw", "float", "float2", "twirl", "turn", "twinkle", "pulse", "shine"];
 const REDUCED = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}";
 
 // ---------- generated cards ----------
@@ -155,17 +157,16 @@ const mix = (top, base, t) =>
 
 test("text stays readable: WCAG AA (4.5:1) on every card surface", () => {
   const check = (fg, bg, what) => assert.ok(contrast(fg, bg) >= 4.5, `${what}: ${contrast(fg, bg).toFixed(2)}:1`);
-  for (const [name, c] of Object.entries(LOUD)) for (const k of ["fg", "sub", "accent"]) check(c[k], c.bg, `${name}.${k}`);
-  for (const t of Object.values(THEMES)) for (const k of ["text", "muted", "accent"]) check(t[k], t.surface, `${t.name}.${k}`);
-  // stats counters sit on paper at 10% over cobalt
-  const tile = mix(LOUD.stats.fg, LOUD.stats.bg, 0.1);
-  check(LOUD.stats.fg, tile, "stats tile text");
-  check(LOUD.stats.sub, tile, "stats tile label");
-  // buttons, the status pill, the running-streak sticker
-  check(PAL.ink, PAL.orange, "primary button");
-  check(PAL.paper, PAL.ink, "dark button");
-  check(PAL.ink, PAL.butter, "status pill");
-  check(LOUD.activity.bg, LOUD.activity.fg, "streak sticker");
+  // card plastic is a gradient, so text has to hold up at both ends of it
+  for (const [name, c] of Object.entries(LOUD))
+    for (const k of ["fg", "sub", "accent"]) for (const s of ["hi", "bg", "lo"]) check(c[k], c[s], `${name}.${k} on ${s}`);
+  for (const t of Object.values(THEMES))
+    for (const k of ["text", "muted", "accent"]) for (const s of ["surface", "top"]) check(t[k], t[s], `${t.name}.${k} on ${s}`);
+  // the lower half of the stats card holds tinted keys
+  for (const k of ["fg", "sub"]) check(LOUD.stats[k], mix(LOUD.stats.fg, LOUD.stats.bg, KEY_TINT), `stats key ${k}`);
+  // labels on gel (pills, buttons, dock) are ink
+  for (const [tone, g] of Object.entries(GEL)) for (const s of ["deep", "base", "glow"]) check(PAL.ink, g[s], `ink on ${tone} gel ${s}`);
+  for (const [k, fg] of Object.entries({ ice: PAL.ice, aqua: PAL.aqua, lime: PAL.lime, heat: HEAT_COLOR })) check(fg, PAL.lcd, `${k} on lcd`);
 });
 
 /** Absolute endpoints and control points of a squircle path (M/L absolute; c/a relative). */

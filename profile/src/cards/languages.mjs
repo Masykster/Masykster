@@ -1,19 +1,20 @@
-// Loud full card in plum: the top language set large with its share on an odometer, a stacked bar
+// Loud full card in Grape: the top language in chrome with its share on an odometer, a glass tube
 // whose segments sweep in one after another, and a legend that wraps when it has to.
-// Segments use the card palette rather than GitHub's language colours, so they read on plum.
+// Segments use the card palette rather than GitHub's language colours, so they read on grape.
 import { LOUD, PAL } from "../render/theme.mjs";
 import { text, measure, fitSize } from "../render/text.mjs";
 import { inner } from "../render/svg.mjs";
 import { canvas } from "../render/canvas.mjs";
 import { motion, deco, at, rollNumber } from "../render/motion.mjs";
-import { shape, sq, squirclePath, n2 } from "../render/shapes.mjs";
+import { shape, n2 } from "../render/shapes.mjs";
+import { plastic, pinstripe, rim, metalText, metalDigits, tube, orb, cd, flare } from "../render/materials.mjs";
 import { caption } from "./kit.mjs";
 
 const C = LOUD.languages;
 const W = 900;
 const P = 36;
-const SWATCH = [PAL.butter, PAL.orange, PAL.mint, PAL.sky, PAL.rose, PAL.paper];
-const OTHER = "#A58BBF";
+const SWATCH = [PAL.tangerine, PAL.aqua, PAL.lime, PAL.berry, "#FFE14A", PAL.ice];
+const OTHER = "#9C86E0";
 
 export function tiles({ profile, stats }) {
   const top = stats.languages[0];
@@ -49,57 +50,57 @@ function draw(langs, profile) {
 
   const top = langs[0];
   if (top) {
-    const size = fitSize("display", top.name, 96, 430);
-    const y = P + 112;
-    b += m.rise(text("display", top.name, P - 4, y, size, { fill: C.fg }));
-    b += m.rise(rollNumber(c, P + measure("display", top.name, size) + 16, y, `${top.pct}%`, { size: 46, fill: C.accent, delay: 0.35 }));
-    b += m.rise(caption("top language", P + measure("display", top.name, size) + 18, y - 52, C.sub, { size: 11.5 }));
+    const size = fitSize("display", top.name, 84, 405);
+    const y = P + 104;
+    const x = P + measure("display", top.name, size) + 22;
+    b += m.rise(metalText(c, "display", top.name, P - 4, y, size));
+    b += m.rise(rollNumber(c, x, y, `${top.pct}%`, { size: 38, delay: 0.35, ...metalDigits(c, "display", { tone: "molten" }) }));
+    b += m.rise(caption("top language", x, y - 43, C.sub));
   }
 
-  // Stacked bar clipped to one capsule; segments sweep in one after another.
-  const barY = 172;
-  const barH = 22;
+  // Stacked bar inside one glass tube; segments sweep in one after another.
+  const barY = 166;
+  const barH = 30;
   const barW = cw - 2 * P;
-  const clip = c.id("bar");
-  c.def(`<clipPath id="${clip}"><path d="${squirclePath(P, barY, barW, barH, barH / 2)}"/></clipPath>`);
   let x = P;
-  let segs = at("fade", sq(P, barY, barW, barH, { r: "pill", fill: C.fg, opacity: 0.1 }), 0.3);
+  let segs = "";
   langs.forEach((l, i) => {
     const w = (l.pct / 100) * barW;
     const last = i === langs.length - 1;
-    segs += at("sweep", `<rect x="${n2(x)}" y="${barY}" width="${n2(Math.max(2, w - (last ? 0 : 3)))}" height="${barH}" fill="${colour(l, i)}"/>`, 0.45 + i * 0.12);
+    segs += at("sweep", `<rect x="${n2(x)}" y="${barY}" width="${n2(Math.max(2, w - (last ? 0 : 2)))}" height="${barH}" fill="${colour(l, i)}"/>`, 0.45 + i * 0.12);
     x += w;
   });
-  b += `<g clip-path="url(#${clip})">${segs}</g>`;
+  b += tube(c, P, barY, barW, barH, segs, { back: PAL.ink, backOpacity: 0.55, edgeOpacity: 0.9 });
 
   langs.forEach((l, i) => {
     const lx = P + (i % COLS) * colW;
     const ly = legendTop + Math.floor(i / COLS) * ROW;
     const pct = `${l.pct}%`;
-    const size = fitSize("textSemi", l.name, 15, colW - 20 - 8 - measure("mono", pct, 12) - 14);
+    const size = fitSize("textSemi", l.name, 17, colW - 24 - 9 - measure("pixel", pct, 12) - 14);
     b += at(
       "rise",
-      `<circle cx="${n2(lx + 6)}" cy="${ly - 5}" r="6" fill="${colour(l, i)}"/>` +
-        text("textSemi", l.name, lx + 20, ly, size, { fill: C.fg }) +
-        text("mono", pct, lx + 20 + measure("textSemi", l.name, size) + 8, ly, 12, { fill: C.sub }),
+      orb(c, lx + 8, ly - 5.5, 8, colour(l, i), { edge: PAL.ink }) +
+        text("textSemi", l.name, lx + 24, ly, size, { fill: C.fg }) +
+        caption(pct, lx + 24 + measure("textSemi", l.name, size) + 9, ly, C.sub),
       0.6 + i * 0.06,
     );
   });
 
   const decor =
-    deco(shape.disc(cw - 70, 4, 74, PAL.butter), "pop", 0.15, "float") +
-    shape.rings(cw - 70, 4, 92, PAL.paper, { n: 2, gap: 16, sw: 1.3, opacity: 0.25, draw: 0.55 }) +
-    deco(shape.block(cw - 232, 62, 46, 16, PAL.rose, 14), "spin", 0.35, "float2") +
-    deco(shape.sparkle(cw - 158, 128, 13, PAL.paper), "spin", 0.7, "twirl") +
-    deco(shape.dots(cw - 336, 38, 5, 3, 13, PAL.paper, 1.7, 0.3), "fade", 0.4) +
-    shape.grain(c, cw, ch, 0.07, 3);
+    pinstripe(c, cw, ch) +
+    shape.rings(cw - 128, 66, 130, C.sub, { n: 2, gap: 16, sw: 1.2, opacity: 0.3, draw: 0.5 }) +
+    deco(cd(c, cw - 128, 66, 116), "spin", 0.15, "twirl") +
+    deco(flare(c, cw - 206, 22, 26), "spin", 0.7, "twinkle") +
+    deco(flare(c, cw - 52, 128, 15), "spin", 0.85, "twinkle") +
+    rim(c, cw, ch);
 
   return {
     h: H,
     body: b,
     decor,
-    defs: c.defs(),
-    bg: C.bg,
+    bg: plastic(c, C),
+    stroke: PAL.ink,
     title: `Languages across public repos by code size: ${langs.map((l) => `${l.name} ${l.pct}%`).join(", ")}`,
+    defs: c.defs(), // last: everything above may still add to it
   };
 }

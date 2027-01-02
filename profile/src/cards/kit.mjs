@@ -1,31 +1,48 @@
 // Shared pieces for cards: slot widths, captions, pills, the link arrow and the social glyphs.
+import { PAL } from "../render/theme.mjs";
 import { text, measure } from "../render/text.mjs";
-import { sq, n2 } from "../render/shapes.mjs";
+import { n2 } from "../render/shapes.mjs";
+import { gel, orb } from "../render/materials.mjs";
 
 // README widths are fractions of a 900-unit row: full 100%, half 50%, third 33.33%, quarter 25%.
 // A tile's SVG is drawn at exactly its slot width, so it scales uniformly wherever it is placed.
 export const SLOT = { full: 900, half: 450, third: 300, quarter: 225 };
 
-/** Small lowercase mono caption. */
-export const caption = (str, x, y, fill, { size = 12, anchor = "start" } = {}) => text("mono", str, x, y, size, { fill, anchor });
+/** Small pixel-type label. */
+export const caption = (str, x, y, fill, { size = 12, anchor = "start" } = {}) => text("pixel", str, x, y, size, { fill, anchor });
 
-/** Pill sized to its text, drawn at (0,0). Returns { markup, w }. */
-export function pill(str, { font = "textSemi", size = 12.5, h = 30, padX = 13, lead = 0, fill, color, stroke }) {
-  const w = measure(font, str, size) + padX * 2 + lead;
-  return {
-    w,
-    markup: sq(0, 0, w, h, { r: "pill", fill, stroke }) + text(font, str, padX + lead, h / 2 + size * 0.36, size, { fill: color }),
-  };
+/** Gel pill sized to its text, drawn at (0,0). `led` adds a pulsing lamp in front. Returns { markup, w, h }. */
+export function pill(c, str, { tone = "aqua", size = 13.5, h = 30, padX = 15, led = null } = {}) {
+  const lead = led ? 16 : 0;
+  const w = measure("textSemi", str, size) + padX * 2 + lead;
+  const lamp = led
+    ? `<circle class="pulse" style="animation-delay:1.4s" cx="${padX + 4}" cy="${h / 2}" r="5" fill="${led}"/>` + orb(c, padX + 4, h / 2, 5, led, { edge: PAL.ink })
+    : "";
+  return { w, h, markup: gel(c, tone, 0, 0, w, h) + lamp + text("textSemi", str, padX + lead, h / 2 + size * 0.34, size, { fill: PAL.ink }) };
 }
 
-/** Round badge with a diagonal arrow: the cue that a card is a link. */
-export function arrowBadge(x, y, { s = 30, fill, color }) {
-  const c = s / 2;
-  const a = s * 0.17;
+/** Round chrome badge with a diagonal arrow: the cue that a card is a link. */
+export function arrowBadge(c, s = 32) {
+  const m = s / 2;
+  const a = s * 0.15;
   return (
-    `<circle cx="${n2(x + c)}" cy="${n2(y + c)}" r="${n2(c)}" fill="${fill}"/>` +
-    `<path d="M${n2(x + c - a)} ${n2(y + c + a)}L${n2(x + c + a)} ${n2(y + c - a)}M${n2(x + c - a * 0.45)} ${n2(y + c - a)}H${n2(x + c + a)}V${n2(y + c + a * 0.45)}" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`
+    gel(c, "silver", 0, 0, s, s) +
+    `<path d="M${n2(m - a)} ${n2(m + a)}L${n2(m + a)} ${n2(m - a)}M${n2(m - a * 0.6)} ${n2(m - a)}H${n2(m + a)}V${n2(m + a * 0.6)}" fill="none" stroke="${PAL.ink}" stroke-width="2.4"/>`
   );
+}
+
+/** Contact line on a silver dock: items separated by small gel beads. */
+export function dockLine(c, items, x, y, size = 14) {
+  let out = "";
+  items.forEach((item, i) => {
+    if (i) {
+      out += orb(c, x + 11, y - size * 0.33, 4, PAL.tangerine, { edge: PAL.ink });
+      x += 22;
+    }
+    out += text("textSemi", item, x, y, size, { fill: PAL.ink });
+    x += measure("textSemi", item, size);
+  });
+  return out;
 }
 
 // Social glyphs, drawn here as plain strokes on a 24-unit grid (no brand artwork).

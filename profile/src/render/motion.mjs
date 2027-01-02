@@ -1,5 +1,5 @@
 // Motion: CSS only, inside each SVG. Entrances play once; a few decorative loops (float, twirl,
-// pulse, shine) keep going. `prefers-reduced-motion: reduce` switches every animation off.
+// turn, twinkle, pulse, shine) keep going. `prefers-reduced-motion: reduce` switches every animation off.
 //
 // Rule that keeps this simple: the markup always holds the FINAL state and keyframes only describe
 // where things come FROM. With no animation (reduced motion, a static renderer) the card is complete.
@@ -22,21 +22,21 @@ export const CSS = `
 .fade{animation:fade .9s ease-out backwards}
 .pop{transform-box:fill-box;transform-origin:center;animation:pop .75s cubic-bezier(.34,1.56,.64,1) backwards}
 .spin{transform-box:fill-box;transform-origin:center;animation:spin 1s cubic-bezier(.34,1.4,.64,1) backwards}
-.drift{animation:drift 1.1s cubic-bezier(.22,1,.36,1) backwards}
 .grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.22,1,.36,1) backwards}
 .sweep{transform-box:fill-box;transform-origin:0 50%;animation:sweep .9s cubic-bezier(.65,0,.35,1) backwards}
 .roll{animation:roll 1.2s cubic-bezier(.16,1,.3,1) backwards}
 .draw{animation:draw 1.3s cubic-bezier(.65,0,.35,1) backwards}
 .float{animation:float 6.5s ease-in-out infinite alternate}
 .float2{animation:float2 8s ease-in-out infinite alternate}
-.twirl{transform-box:fill-box;transform-origin:center;animation:twirl 18s linear infinite}
+.twirl{transform-box:fill-box;transform-origin:center;animation:twirl 24s linear infinite}
+.turn{transform-box:fill-box;transform-origin:center;transform:scaleX(var(--k));animation:turn 16s cubic-bezier(.364,0,.636,1) infinite}
+.twinkle{transform-box:fill-box;transform-origin:center;animation:twinkle 3.6s ease-in-out infinite alternate}
 .pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.2s cubic-bezier(.2,.6,.4,1) infinite}
 .shine{animation:shine 6.5s cubic-bezier(.45,0,.2,1) infinite}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:scale(.3)}}
 @keyframes spin{from{opacity:0;transform:rotate(-70deg) scale(.4)}}
-@keyframes drift{from{opacity:0;transform:translate(36px,-22px)}}
 @keyframes grow{from{transform:scaleY(0)}}
 @keyframes sweep{from{transform:scaleX(0)}}
 @keyframes roll{from{transform:translateY(var(--from))}}
@@ -44,6 +44,8 @@ export const CSS = `
 @keyframes float{to{transform:translate(5px,-8px)}}
 @keyframes float2{to{transform:translate(-7px,6px) rotate(5deg)}}
 @keyframes twirl{to{transform:rotate(360deg)}}
+@keyframes turn{from{transform:scaleX(1)}to{transform:scaleX(-1)}}
+@keyframes twinkle{to{transform:scale(.6)}}
 @keyframes pulse{0%{opacity:.6;transform:scale(1)}80%,100%{opacity:0;transform:scale(2.8)}}
 @keyframes shine{0%{transform:translateX(0)}24%,100%{transform:translateX(var(--to))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
@@ -73,7 +75,6 @@ export function motion(start = 0.05, gap = 0.06) {
     fade: make("fade"),
     pop: make("pop"),
     spin: make("spin"),
-    drift: make("drift"),
   };
 }
 
@@ -114,20 +115,20 @@ export const glyphUse = (c, font, ch, x, y, size, fill) =>
  * real digit sits on the baseline (the final state); the animation starts it shifted by
  * --from = digit * pitch, which shows a 0, and rolls it up into place. Left digits land first.
  * The clip window hugs the measured ink of the glyphs involved, so a digit in transit never shows
- * over the text above or below the number.
+ * over the text above or below the number. `attrs` goes on the group, so an outline given there is
+ * inherited by every digit; `pad` (in em) widens the window to make room for it.
  */
-export function rollNumber(c, x, y, str, { font = "display", size, fill, anchor = "start", delay = 0.25, stagger = 0.08 }) {
+export function rollNumber(c, x, y, str, { font = "display", size, fill, anchor = "start", delay = 0.25, stagger = 0.08, attrs = "", pad = 0.04 }) {
   const s = String(str);
   const total = measure(font, s, size);
   const x0 = anchor === "end" ? x - total : anchor === "middle" ? x - total / 2 : x;
   const pitch = size * 1.2;
   const ink = inkBounds(font, `0123456789${s}`);
-  const pad = 0.04;
   const top = y - (ink.top + pad) * size;
   const bottom = y - (ink.bottom - pad) * size;
   const clip = c.id("roll");
   c.def(`<clipPath id="${clip}"><rect x="${n2(x0 - size * 0.15)}" y="${n2(top)}" width="${n2(total + size * 0.3)}" height="${n2(bottom - top)}"/></clipPath>`);
-  let out = `<g clip-path="url(#${clip})">`;
+  let out = `<g clip-path="url(#${clip})"${attrs}>`;
   let n = 0;
   for (let i = 0; i < s.length; i++) {
     const ch = s[i];

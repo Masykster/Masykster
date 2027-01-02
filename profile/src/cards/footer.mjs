@@ -1,17 +1,19 @@
-// Loud closing banner on ink and three capsule buttons. Same in light and dark.
+// Loud closing banner (the hero's twin: chrome lettering over a silver dock) and three gel buttons.
+// Same in light and dark.
 import { LOUD, PAL } from "../render/theme.mjs";
 import { text, measure, fitSize } from "../render/text.mjs";
 import { inner } from "../render/svg.mjs";
 import { canvas } from "../render/canvas.mjs";
 import { motion, deco, at, place } from "../render/motion.mjs";
-import { shape, sq, n2 } from "../render/shapes.mjs";
-import { caption, glyph } from "./kit.mjs";
+import { shape } from "../render/shapes.mjs";
+import { plastic, pinstripe, rim, metalText, silver, gel, gelCard, orb, swoosh, flare } from "../render/materials.mjs";
+import { caption, glyph, dockLine } from "./kit.mjs";
 
 const C = LOUD.footer;
 const W = 900;
 const H = 310;
 const P = 40;
-const TEXT_W = 590;
+const TEXT_W = 560;
 
 export function tiles({ profile }) {
   const mail = `mailto:${profile.email}`;
@@ -48,64 +50,61 @@ function drawFooter(p) {
   const m = motion();
   const line1 = "Let's build something";
   const line2 = "together.";
-  const size = Math.min(fitSize("display", line1, 62, TEXT_W), fitSize("display", line2, 62, TEXT_W));
+  const size1 = fitSize("display", line1, 62, TEXT_W);
+  const size2 = 74;
 
-  let b = m.rise(caption("what's next", P, P + 12, C.accent));
-  const y1 = P + 30 + size * 0.76;
-  const y2 = y1 + size * 0.98;
-  b += m.rise(text("display", line1, P - 3, y1, size, { fill: C.fg }));
-  b += m.rise(text("display", line2, P - 3, y2, size, { fill: C.accent }));
+  let b = m.rise(caption("what's next", P, P + 12, C.accent, { size: 13 }));
+  const y1 = P + 38 + size1 * 0.74;
+  const y2 = y1 + 20 + size2 * 0.74;
+  b += m.rise(metalText(c, "display", line1, P - 2, y1, size1));
+  b += m.rise(metalText(c, "display", line2, P - 4, y2, size2, { tone: "molten" }));
 
-  // Bottom line: contact details on the left, a live "auto-updated" note on the right.
-  const by = ch - P + 4;
+  // On the dock: contact details on the left, a live "auto-updated" note on the right.
+  const by = ch - 20;
   const site = p.website.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const metaW = measure("mono", p.email, 12);
-  b += m.fade(
-    caption(p.email, P, by, C.sub) + `<circle cx="${n2(P + metaW + 12)}" cy="${n2(by - 4)}" r="2.2" fill="${C.accent}"/>` + caption(site, P + metaW + 24, by, C.sub),
-  );
+  b += m.fade(dockLine(c, [p.email, site], P, by));
   const note = "auto-updated daily via GitHub Actions";
-  const noteX = cw - P - measure("mono", note, 11);
+  const noteX = cw - P - measure("textSemi", note, 14) - 14;
+  const led = "#1E9E3A";
   b += m.fade(
-    `<circle cx="${n2(noteX - 12)}" cy="${n2(by - 4)}" r="3.5" fill="${PAL.mint}"/>` +
-      `<circle class="pulse" style="animation-delay:1.8s" cx="${n2(noteX - 12)}" cy="${n2(by - 4)}" r="3.5" fill="${PAL.mint}"/>` +
-      caption(note, cw - P, by, C.sub, { size: 11, anchor: "end" }),
+    `<circle class="pulse" style="animation-delay:1.8s" cx="${noteX.toFixed(1)}" cy="${by - 5}" r="5" fill="${led}"/>` +
+      orb(c, noteX, by - 5, 5, led, { edge: PAL.ink }) +
+      text("textSemi", note, cw - P, by, 14, { fill: PAL.ink, anchor: "end" }),
   );
 
+  const gx = cw - 152;
+  const gy = 124;
+  const orbit = swoosh(c, gx, gy, 128, 34, { tone: "aqua", weight: 13, tilt: -20 });
   const decor =
-    deco(shape.blob(c, cw - 110, 70, 130, PAL.plum, 0.75), "fade", 0) +
-    deco(shape.disc(cw - 128, 112, 64, PAL.orange), "pop", 0.2, "float") +
-    shape.rings(cw - 128, 112, 82, PAL.paper, { n: 3, gap: 15, sw: 1.2, opacity: 0.18, draw: 0.55 }) +
-    deco(shape.block(cw - 250, 176, 54, 14, PAL.cobalt, 15), "spin", 0.4, "float2") +
-    deco(shape.sparkle(cw - 48, 196, 20, PAL.butter), "spin", 0.7, "twirl") +
-    deco(shape.squiggle(cw - 252, 38, 86, 5, PAL.mint, { waves: 3, sw: 3.5, draw: 0.8 }), "fade", 0.8) +
-    shape.grain(c, cw, ch, 0.06, 9);
+    pinstripe(c, cw, ch) +
+    shape.rings(gx, gy, 96, C.accent, { n: 4, gap: 24, sw: 1.2, opacity: 0.35, draw: 0.4 }) +
+    silver(c, `M-4 ${ch - 52}H${cw + 4}V${ch + 4}H-4Z`, cw, ch) +
+    deco(orbit.back + orb(c, gx, gy, 74, PAL.tangerine, { edge: PAL.ink }) + orbit.front, "pop", 0.2, "float") +
+    deco(orb(c, gx - 138, 176, 15, PAL.lime, { edge: PAL.ink }), "pop", 0.5, "float2") +
+    deco(orb(c, gx - 112, 52, 9, PAL.berry, { edge: PAL.ink }), "pop", 0.6, "float") +
+    deco(flare(c, gx + 60, 66, 28), "spin", 0.8, "twinkle") +
+    rim(c, cw, ch);
 
   return {
     h: H,
     body: b,
     decor,
-    defs: c.defs(),
-    bg: C.bg,
-    stroke: "#2E251D", // keeps the card edge visible on GitHub's near-black dark theme
+    bg: plastic(c, C, { x: 0.8, y: 0.3, r: 0.8 }),
+    stroke: PAL.ink,
     title: `${line1} ${line2} ${p.email}, ${site}. Auto-updated daily via GitHub Actions.`,
+    defs: c.defs(), // last: everything above may still add to it
   };
 }
 
 function drawButton(label, icon, primary, i) {
   const { cw, ch } = inner(300, 92);
-  const bg = primary ? PAL.orange : PAL.ink;
-  const fg = primary ? PAL.ink : PAL.paper;
-  const pop = primary ? PAL.ink : PAL.orange;
+  const c = canvas(`cta-${icon}`);
   const d = 0.1 + i * 0.1;
-  const cap = `${sq(0, 0, 50, 34, { r: "pill", fill: pop })}<path d="M17 17h16M27 11l6 6-6 6" fill="none" stroke="${bg}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return {
-    h: 92,
-    bg,
-    stroke: primary ? null : "#3B3027", // keeps the dark capsule visible on GitHub's dark theme
-    r: ch / 2,
-    body:
-      at("rise", glyph(icon, primary ? PAL.ink : PAL.orange, 26, ch / 2 - 11, 22) + text("textSemi", label, 60, ch / 2 + 6, 17, { fill: fg }), d) +
-      place(cw - 22 - 50, ch / 2 - 17, at("pop", cap, d + 0.15)),
-    title: label,
-  };
+  const cap =
+    gel(c, primary ? "silver" : "tangerine", 0, 0, 52, 36) +
+    `<path d="M17 18h17M27.5 11.5l6.5 6.5-6.5 6.5" fill="none" stroke="${PAL.ink}" stroke-width="2.4"/>`;
+  const body =
+    at("rise", glyph(icon, PAL.ink, 28, ch / 2 - 12, 24) + text("textSemi", label, 64, ch / 2 + 7, 21, { fill: PAL.ink }), d) +
+    place(cw - 20 - 52, ch / 2 - 18, at("pop", cap, d + 0.15));
+  return { h: 92, body, r: ch / 2, title: label, ...gelCard(c, primary ? "tangerine" : "silver", cw, ch, ch / 2), defs: c.defs() };
 }

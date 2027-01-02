@@ -8,12 +8,11 @@ const require = createRequire(import.meta.url);
 
 // OFL fonts from @fontsource (woff). They are build-time inputs; nothing from here ships in the SVGs.
 const SOURCES = {
-  display: "@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff",
-  displaySemi: "@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff",
-  text: "@fontsource/inter/files/inter-latin-400-normal.woff",
-  textSemi: "@fontsource/inter/files/inter-latin-600-normal.woff",
-  mono: "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff",
-  monoBold: "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff",
+  display: "@fontsource/zen-dots/files/zen-dots-latin-400-normal.woff", // names, headings, numerals
+  wide: "@fontsource/michroma/files/michroma-latin-400-normal.woff", // subheads, in the Eurostile Extended tradition
+  text: "@fontsource/chakra-petch/files/chakra-petch-latin-500-normal.woff",
+  textSemi: "@fontsource/chakra-petch/files/chakra-petch-latin-600-normal.woff",
+  pixel: "@fontsource/silkscreen/files/silkscreen-latin-400-normal.woff", // small labels and LCD readouts
 };
 
 const fonts = {};
@@ -91,13 +90,13 @@ export function compactPath(cmds) {
   return out;
 }
 
-/** One line of text as a single <path>. y is the baseline. */
-export function text(key, str, x, y, size, { fill, anchor = "start", tracking = 0, opacity, id } = {}) {
+/** One line of text as a single <path>. y is the baseline; attrs is extra markup for the element. */
+export function text(key, str, x, y, size, { fill, anchor = "start", tracking = 0, opacity, id, attrs = "" } = {}) {
   const w = measure(key, str, size, tracking);
   const x0 = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x;
   const d = compactPath(font(key).getPath(str, x0, y, size, opts(tracking)).commands);
   const op = opacity == null ? "" : ` opacity="${opacity}"`;
-  return `<path${id ? ` id="${id}"` : ""} d="${d}" fill="${fill}"${op}/>`;
+  return `<path${id ? ` id="${id}"` : ""} d="${d}" fill="${fill}"${op}${attrs}/>`;
 }
 
 /** Greedy word wrap by measured width. */

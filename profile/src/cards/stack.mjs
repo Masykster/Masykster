@@ -1,10 +1,13 @@
-// Neutral full card (follows the GitHub theme): tech stack icons in labelled groups. The icons are
-// sanitised vector markup embedded inline (no <image>, no external URLs), one set per theme.
+// Neutral full card (follows the GitHub theme): tech stack icons in labelled groups, each under a
+// wet highlight. The icons are sanitised vector markup embedded inline (no <image>, no external
+// URLs), one set per theme.
 import { text, wrap } from "../render/text.mjs";
 import { inner } from "../render/svg.mjs";
 import { canvas } from "../render/canvas.mjs";
 import { motion, deco, at } from "../render/motion.mjs";
-import { shape } from "../render/shapes.mjs";
+import { shape, sq } from "../render/shapes.mjs";
+import { GEL, PAL } from "../render/theme.mjs";
+import { vertical, pinstripe, rim, sheen, orb, flare } from "../render/materials.mjs";
 import { namespaceIds } from "../icons.mjs";
 import { caption } from "./kit.mjs";
 
@@ -39,15 +42,16 @@ function draw(t, groups) {
   const total = Object.values(groups).flat().length;
 
   let b =
-    m.rise(text("display", "Tech stack", P, P + 26, 28, { fill: t.text })) +
+    m.rise(text("display", "Tech stack", P, P + 26, 27, { fill: t.text })) +
     m.rise(caption(`${total} tools`, cw - P, P + 22, t.muted, { anchor: "end" }));
 
+  const edge = vertical(c, "icon", [[0, "#fff", 0.8], [0.5, "#fff", 0], [1, PAL.ink, 0.6]]);
   let y = HEAD;
   let n = 0;
   let maxX = 0;
   for (const [name, list] of Object.entries(groups)) {
     const rows = Math.ceil(list.length / perRow);
-    const lines = wrap("mono", name, 12, LABEL_W - 16);
+    const lines = wrap("pixel", name, 12, LABEL_W - 16);
     b += at(
       "rise",
       lines.map((ln, i) => caption(ln, P, y + 17 + i * 16, t.accent)).join("") +
@@ -59,28 +63,33 @@ function draw(t, groups) {
       const iy = y + Math.floor(i / perRow) * (SIZE + GAP);
       maxX = Math.max(maxX, ix + SIZE);
       const svg = namespaceIds(icon[t.name], `i${n}-`).replace("<svg ", `<svg x="${ix}" y="${iy}" width="${SIZE}" height="${SIZE}" `);
-      b += at("pop", svg, 0.2 + n * 0.035);
+      const wet = sheen(c, ix, iy, SIZE, SIZE, { r: 11, opacity: 0.42 });
+      b += at("pop", svg + wet + sq(ix, iy, SIZE, SIZE, { r: 11, stroke: edge, sw: 1.2 }), 0.2 + n * 0.035);
       n++;
     });
     y += rows * SIZE + (rows - 1) * GAP + GROUP_GAP;
   }
   const ch = y - GROUP_GAP + P;
 
-  // Shapes in the empty corner bottom right, in the theme's soft accent.
-  const cx = cw - 96;
-  const cy = ch - 34;
+  // Gel beads in the empty corner bottom right.
+  const cx = cw - 104;
+  const cy = ch - 62;
   const decor =
-    deco(shape.disc(cx, cy, 70, t.soft), "pop", 0.3, "float") +
-    shape.rings(cx, cy, 88, t.accent, { n: 2, gap: 16, sw: 1.2, opacity: 0.22, draw: 0.6 }) +
-    deco(shape.sparkle(cx - 120, cy - 52, 11, t.accent), "spin", 0.9, "twirl");
+    pinstripe(c, cw, ch, t.stripe, 0.035) +
+    shape.rings(cx, cy, 58, t.accent, { n: 3, gap: 20, sw: 1.2, opacity: 0.3, draw: 0.6 }) +
+    deco(orb(c, cx, cy, 40, PAL.aqua, { edge: GEL.aqua.edge }), "pop", 0.3, "float") +
+    deco(orb(c, cx - 62, cy + 26, 17, PAL.tangerine, { edge: GEL.tangerine.edge }), "pop", 0.45, "float2") +
+    deco(orb(c, cx - 50, cy - 36, 10, PAL.lime, { edge: GEL.lime.edge }), "pop", 0.55, "float") +
+    deco(flare(c, cx + 30, cy - 32, 16, "#fff"), "spin", 0.9, "twinkle") +
+    rim(c, cw, ch, { light: t.name === "dark" ? 0.3 : 0.95, shade: 0.18 });
 
   return {
     h: ch + 16,
     body: b,
     decor,
-    defs: c.defs(),
-    bg: t.surface,
+    bg: vertical(c, "surface", [[0, t.top], [0.45, t.surface], [1, t.surface]]),
     stroke: t.stroke,
     title: `Tech stack: ${Object.values(groups).flat().map((i) => i.id).join(", ")}`,
+    defs: c.defs(), // last: everything above may still add to it
   };
 }

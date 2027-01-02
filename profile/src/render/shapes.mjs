@@ -1,4 +1,4 @@
-// Geometry: continuous-corner rectangles and the decorative shapes that sit behind card content.
+// Geometry: continuous-corner rectangles, seeded randomness and the rings behind card content.
 // Everything is deterministic: the same seed always gives the same picture, so daily rebuilds
 // only change when the data changes.
 
@@ -73,16 +73,8 @@ export function rng(seed) {
   };
 }
 
-// ---------- decorative shapes. `c` is the card canvas (ids and defs), see canvas.mjs.
+// ---------- decorative shapes (the glossy ones live in materials.mjs)
 export const shape = {
-  /** Soft colour glow. A blurred circle renders fine inside <img>. */
-  blob(c, cx, cy, r, color, opacity = 0.55) {
-    const f = c.id("blur");
-    c.def(`<filter id="${f}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="${n2(r * 0.42)}"/></filter>`);
-    return `<circle cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r)}" fill="${color}" fill-opacity="${n2(opacity)}" filter="url(#${f})"/>`;
-  },
-  disc: (cx, cy, r, color, opacity = 1) =>
-    `<circle cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r)}" fill="${color}"${opacity !== 1 ? ` fill-opacity="${n2(opacity)}"` : ""}/>`,
   /** Concentric outlines. With `draw`, each ring strokes itself on, one after another. */
   rings(cx, cy, r, color, { n = 3, gap = 14, sw = 1.4, opacity = 0.3, draw = null } = {}) {
     let out = "";
@@ -91,50 +83,5 @@ export const shape = {
       out += `<circle cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r + i * gap)}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-opacity="${n2(opacity)}"${anim}/>`;
     }
     return out;
-  },
-  /** Four-point sparkle: each side is a quadratic curve pulled through the centre. */
-  sparkle(cx, cy, r, color) {
-    const q = r * 0.12;
-    return (
-      `<path d="M${n2(cx)} ${n2(cy - r)}Q${n2(cx + q)} ${n2(cy - q)} ${n2(cx + r)} ${n2(cy)}` +
-      `Q${n2(cx + q)} ${n2(cy + q)} ${n2(cx)} ${n2(cy + r)}Q${n2(cx - q)} ${n2(cy + q)} ${n2(cx - r)} ${n2(cy)}` +
-      `Q${n2(cx - q)} ${n2(cy - q)} ${n2(cx)} ${n2(cy - r)}Z" fill="${color}"/>`
-    );
-  },
-  plus: (cx, cy, r, color, sw = 6) =>
-    `<path d="M${n2(cx - r)} ${n2(cy)}H${n2(cx + r)}M${n2(cx)} ${n2(cy - r)}V${n2(cy + r)}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>`,
-  /** Wavy line; `draw` makes it stroke itself on. */
-  squiggle(x, y, w, amp, color, { waves = 4, sw = 4, opacity = 1, draw = null } = {}) {
-    const half = w / (waves * 2);
-    let d = `M${n2(x)} ${n2(y)}`;
-    for (let i = 0; i < waves * 2; i++) d += `c${n2(half * 0.36)} ${n2(i % 2 ? amp * 1.3 : -amp * 1.3)} ${n2(half * 0.64)} ${n2(i % 2 ? amp * 1.3 : -amp * 1.3)} ${n2(half)} 0`;
-    const anim = draw == null ? "" : ` pathLength="1" class="draw" style="animation-delay:${draw.toFixed(2)}s"`;
-    return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"${opacity !== 1 ? ` stroke-opacity="${n2(opacity)}"` : ""}${anim}/>`;
-  },
-  /** Dot grid as one path of zero-length round-capped segments. */
-  dots(x, y, cols, rows, gap, color, r = 2, opacity = 0.4) {
-    let d = "";
-    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) d += `M${n2(x + i * gap)} ${n2(y + j * gap)}h0`;
-    return `<path d="${d}" stroke="${color}" stroke-width="${r * 2}" stroke-linecap="round" stroke-opacity="${n2(opacity)}"/>`;
-  },
-  capsule: (cx, cy, w, h, angle, color, inner = "") =>
-    `<g transform="rotate(${angle} ${n2(cx)} ${n2(cy)})">${sq(cx - w / 2, cy - h / 2, w, h, { r: "pill", fill: color })}${inner}</g>`,
-  block: (cx, cy, s, angle, color, r = 24) =>
-    `<g transform="rotate(${angle} ${n2(cx)} ${n2(cy)})">${sq(cx - s / 2, cy - s / 2, s, s, { r, fill: color })}</g>`,
-  /** Pie slice from angle `from` to `to` (degrees, clockwise from 3 o'clock). */
-  wedge(cx, cy, r, color, from = 180, to = 270) {
-    const pt = (deg) => [n2(cx + r * Math.cos(rad(deg))), n2(cy + r * Math.sin(rad(deg)))];
-    const [x1, y1] = pt(from);
-    const [x2, y2] = pt(to);
-    return `<path d="M${n2(cx)} ${n2(cy)}L${x1} ${y1}A${n2(r)} ${n2(r)} 0 ${to - from > 180 ? 1 : 0} 1 ${x2} ${y2}Z" fill="${color}"/>`;
-  },
-  /** Very faint film grain over the whole card. */
-  grain(c, w, h, opacity = 0.06, seed = 7) {
-    const f = c.id("grain");
-    c.def(
-      `<filter id="${f}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${seed}" stitchTiles="stitch"/>` +
-        `<feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.3"/></filter>`,
-    );
-    return `<rect width="${n2(w)}" height="${n2(h)}" filter="url(#${f})" opacity="${n2(opacity)}"/>`;
   },
 };
