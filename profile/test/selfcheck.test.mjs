@@ -10,7 +10,11 @@ import { sanitize, namespaceIds } from "../src/icons.mjs";
 import { validateProfile } from "../src/validate.mjs";
 import { SLOT } from "../src/cards/kit.mjs";
 import { LOUD, PAL, THEMES, contrast } from "../src/render/theme.mjs";
-import { squirclePath } from "../src/render/shapes.mjs";
+import { SLOT_FILL } from "../src/cards/stats.mjs";
+import { cutPath } from "../src/render/shapes.mjs";
+import { shape, ink } from "../src/render/draw.mjs";
+import { breakWord, nameLogo } from "../src/render/kana.mjs";
+import { onDisc } from "../src/render/moon.mjs";
 import { CSS, rollNumber } from "../src/render/motion.mjs";
 import { canvas } from "../src/render/canvas.mjs";
 import { loadFonts, compactPath } from "../src/render/text.mjs";
@@ -20,7 +24,7 @@ const CARDS = path.join(ROOT, "dist", "cards");
 const README = readFileSync(path.join(ROOT, "..", "README.md"), "utf8");
 const files = readdirSync(CARDS).filter((f) => f.endsWith(".svg"));
 const read = (f) => readFileSync(path.join(CARDS, f), "utf8");
-const ANIMATIONS = ["rise", "fade", "pop", "spin", "drift", "grow", "sweep", "roll", "draw", "float", "float2", "twirl", "pulse", "shine"];
+const ANIMATIONS = ["rise", "fade", "pop", "dash", "echo", "grow", "sweep", "roll", "draw", "pulse", "glitch"];
 const REDUCED = "@media (prefers-reduced-motion:reduce){*{animation:none!important}}";
 
 // ---------- generated cards ----------
@@ -75,6 +79,20 @@ test("motion: animated elements never carry their own transform, and every class
       assert.doesNotMatch(tag, /\stransform=/, `${f}: animated element with a transform attribute: ${tag.slice(0, 90)}`);
     }
   }
+});
+
+test("every CSS variable a card uses is set in that card", () => {
+  for (const f of files) {
+    const svg = read(f).replace(/<style>[\s\S]*?<\/style>/, ""); // the shared CSS is in every card
+    const set = new Set([...svg.matchAll(/--(\w+):/g)].map((m) => m[1]));
+    for (const [, name] of svg.matchAll(/var\(--(\w+)\)/g)) assert.ok(set.has(name), `${f}: --${name} is never set`);
+    assert.doesNotMatch(svg, /undefined|NaN/, `${f}: a value went missing`);
+  }
+});
+
+test("light is drawn with gradients: blur filters would be recomputed on every animated frame", () => {
+  for (const f of files) assert.doesNotMatch(read(f), /<filter|filter=|mix-blend-mode/, `${f}: uses a filter`);
+  for (const [, n] of CSS.matchAll(/animation:\w+ [^;}]*?(infinite)/g)) assert.fail(`a loop never rests (${n})`);
 });
 
 test("theme variants come in pairs", () => {
@@ -147,57 +165,91 @@ test("snapshot holds only public aggregates", () => {
 
 // ---------- design tokens ----------
 
-/** Mix two hex colours: t of `top` over `base`. */
-const mix = (top, base, t) =>
-  `#${[0, 2, 4]
-    .map((i) => Math.round(parseInt(top.slice(1 + i, 3 + i), 16) * t + parseInt(base.slice(1 + i, 3 + i), 16) * (1 - t)).toString(16).padStart(2, "0"))
-    .join("")}`;
-
 test("text stays readable: WCAG AA (4.5:1) on every card surface", () => {
   const check = (fg, bg, what) => assert.ok(contrast(fg, bg) >= 4.5, `${what}: ${contrast(fg, bg).toFixed(2)}:1`);
-  for (const [name, c] of Object.entries(LOUD)) for (const k of ["fg", "sub", "accent"]) check(c[k], c.bg, `${name}.${k}`);
-  for (const t of Object.values(THEMES)) for (const k of ["text", "muted", "accent"]) check(t[k], t.surface, `${t.name}.${k}`);
-  // stats counters sit on paper at 10% over cobalt
-  const tile = mix(LOUD.stats.fg, LOUD.stats.bg, 0.1);
-  check(LOUD.stats.fg, tile, "stats tile text");
-  check(LOUD.stats.sub, tile, "stats tile label");
-  // buttons, the status pill, the running-streak sticker
-  check(PAL.ink, PAL.orange, "primary button");
-  check(PAL.paper, PAL.ink, "dark button");
-  check(PAL.ink, PAL.butter, "status pill");
-  check(LOUD.activity.bg, LOUD.activity.fg, "streak sticker");
+  for (const [name, c] of Object.entries(LOUD)) {
+    for (const k of ["fg", "sub", "accent"]) check(c[k], c.bg, `${name}.${k}`);
+    check(c.fg, c.hi, `${name}.fg on its brightest ground`);
+  }
+  for (const t of Object.values(THEMES))
+    for (const k of ["text", "muted", "accent"]) for (const s of ["top", "surface"]) check(t[k], t[s], `${t.name}.${k} on ${s}`);
+  for (const k of ["fg", "sub"]) check(LOUD.stats[k], SLOT_FILL, `stats counter ${k}`);
+  // interface colours on ink: tags, the heatmap, chart labels, button labels
+  for (const k of ["yellow", "cyan", "paper", "magenta"]) check(PAL[k], PAL.ink, `${k} on ink`);
+  check(PAL.cyan, LOUD.footer.bg, "footer caption");
 });
 
-/** Absolute endpoints and control points of a squircle path (M/L absolute; c/a relative). */
-function points(d) {
-  const out = [];
-  let x = 0, y = 0;
-  for (const [, cmd, args] of d.matchAll(/([MLcaZ])([^MLcaZ]*)/g)) {
-    const n = (args.match(/-?\d*\.?\d+/g) ?? []).map(Number);
-    if (cmd === "M" || cmd === "L") [x, y] = n;
-    else if (cmd === "c") {
-      out.push([x + n[0], y + n[1]], [x + n[2], y + n[3]]);
-      x += n[4];
-      y += n[5];
-    } else if (cmd === "a") {
-      x += n[5];
-      y += n[6];
+test("cutPath: chamfers only the corners asked for and stays inside the box", () => {
+  assert.equal(cutPath(0, 0, 10, 10), "M0 0L10 0L10 10L0 10Z");
+  assert.equal(cutPath(5, 7, 40, 20, { tl: 6, br: 6 }), "M11 7L45 7L45 21L39 27L5 27L5 13Z");
+  for (const [w, h, k] of [[100, 60, 20], [434, 620, 30], [10, 10, 40]])
+    for (const [, x, y] of cutPath(5, 7, w, h, { tl: k, tr: k, br: k, bl: k }).matchAll(/([\d.]+) ([\d.]+)/g)) {
+      assert.ok(+x >= 5 && +x <= 5 + w, `x ${x} outside ${w}x${h} cut ${k}`);
+      assert.ok(+y >= 7 && +y <= 7 + h, `y ${y} outside ${w}x${h} cut ${k}`);
     }
-    out.push([x, y]);
-  }
-  return out;
-}
+});
 
-test("squircle: closed, and every point and control point stays inside its box", () => {
-  for (const [w, h, r] of [[100, 60, 20], [434, 544, 30], [50, 34, 17], [30, 120, 15], [10, 10, 40], [884, 76, 38]]) {
-    const d = squirclePath(5, 7, w, h, r);
-    assert.match(d, /Z$/);
-    for (const [px, py] of points(d)) {
-      assert.ok(px >= 5 - 0.02 && px <= 5 + w + 0.02, `x ${px} outside ${w}x${h} r${r}`);
-      assert.ok(py >= 7 - 0.02 && py <= 7 + h + 0.02, `y ${py} outside ${w}x${h} r${r}`);
-    }
+test("shape: closed, through every point, straight between corners, subpaths in one path", () => {
+  assert.equal(shape("0,0! 10,0! 10,10! 0,10!"), "m0 0h10v10h-10v-10z");
+  const d = shape("0,0! 10,0! 5,8! / 20,20! 30,20! 25,28!");
+  assert.equal(d.match(/z/g).length, 2);
+  assert.match(shape("0,0 10,0 10,10 0,10"), /^m0 0c.*z$/); // no corners: all curves
+});
+
+test("ink: a stroke is an outline that swells to its full width and thins at the ends", () => {
+  const d = ink("0,0 50,0 100,0", 10, { from: 0, to: 0, peak: 0.5 });
+  assert.match(d, /^m0 0.*z$/);
+  const ys = [];
+  let y = 0;
+  for (const [, cmd, args] of d.matchAll(/([mclhvz])([^mclhvz]*)/g)) {
+    const n = (args.match(/-?\d*\.?\d+/g) ?? []).map(Number);
+    if (cmd === "c") for (let i = 5; i < n.length; i += 6) ys.push((y += n[i]));
+    else if (cmd === "l" || cmd === "m") ys.push((y += n[1] ?? 0));
+    else if (cmd === "v") ys.push((y += n[0]));
   }
-  assert.equal(squirclePath(0, 0, 10, 10, 0), "M0 0h10v10h-10Z");
+  assert.equal(Math.max(...ys.map(Math.abs)), 5, "half the width at the peak");
+});
+
+test("logo: a word breaks in the middle and never in front of a small kana or a long-vowel mark", () => {
+  assert.deepEqual(breakWord("マシュクル"), ["マシュ", "クル"]);
+  assert.deepEqual(breakWord("タナカ"), ["タナカ"]);
+  for (const word of ["マシュクル", "アブドゥラー", "キャシャーン", "シュチュエーション"]) {
+    const lines = breakWord(word);
+    assert.equal(lines.join(""), word);
+    for (const line of lines) assert.doesNotMatch(line, /^[ァィゥェォッャュョヮー]/, word);
+  }
+});
+
+test("logo: keeps to its width for any name, also with kana that only the typeface has", () => {
+  loadFonts();
+  for (const name of ["アブドゥラ・マシュクル", "マシュクル", "タナカ・ユウキ", "ヴィクトリア・シュチュエーション"]) {
+    const c = canvas("t");
+    const { markup, h } = nameLogo(c, name, 350);
+    assert.ok(h > 0 && h < 420, `${name}: ${h} px high`);
+    assert.doesNotMatch(c.defs() + markup, /NaN|undefined/, name);
+    // the lettering itself is the first path; follow its relative commands to find its right edge
+    const d = c.defs().match(/<path id="[^"]+" d="([^"]+)"/)[1];
+    let [x, start, right] = [0, 0, 0];
+    for (const [, cmd, args] of d.matchAll(/([mlhvqcz])([^mlhvqcz]*)/gi)) {
+      const n = (args.match(/-?(?:\d+\.?\d*|\.\d+)/g) ?? []).map(Number);
+      const size = { m: 2, l: 2, h: 1, v: 1, q: 4, c: 6 }[cmd.toLowerCase()];
+      if (!size) { x = start; continue; }
+      for (let i = 0; i < n.length; i += size) {
+        if (cmd !== "v") x = (cmd === cmd.toUpperCase() ? 0 : x) + (cmd === "h" ? n[i] : n[i + size - 2]);
+        if (cmd.toLowerCase() === "m" && i === 0) start = x;
+        right = Math.max(right, x);
+      }
+    }
+    assert.ok(right > 120 && right < 440, `${name}: reaches ${right.toFixed(0)} px`);
+  }
+});
+
+test("moon: the seas are where they are on the real one, north to the left", () => {
+  const [u, v] = onDisc(0, 90); // the eastern limb rises first
+  assert.ok(Math.abs(u) < 1e-9 && Math.abs(v + 1) < 1e-9);
+  assert.ok(onDisc(90, 0)[0] < -0.99, "north points left");
+  const [tu, tv] = onDisc(-43, -11); // Tycho, in the far south
+  assert.ok(tu > 0.6 && Math.abs(tv) < 0.25);
 });
 
 test("compactPath: relative output lands on the same rounded points", () => {
@@ -366,7 +418,9 @@ test("validateProfile names the missing field and checks the optional ones", () 
   assert.throws(() => validateProfile({ ...good, stack: { Tools: [] } }), /Tools/);
   assert.throws(() => validateProfile({ ...structuredClone(good), focus: "Laravel" }), /"focus"/);
   assert.throws(() => validateProfile({ ...structuredClone(good), status: 1 }), /"status"/);
+  assert.throws(() => validateProfile({ ...structuredClone(good), nameJa: 1 }), /"nameJa"/);
   const bare = structuredClone(good);
+  delete bare.nameJa;
   delete bare.status;
   delete bare.focus;
   assert.deepEqual(validateProfile(bare).focus, []);

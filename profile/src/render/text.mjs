@@ -8,12 +8,10 @@ const require = createRequire(import.meta.url);
 
 // OFL fonts from @fontsource (woff). They are build-time inputs; nothing from here ships in the SVGs.
 const SOURCES = {
-  display: "@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-800-normal.woff",
-  displaySemi: "@fontsource/bricolage-grotesque/files/bricolage-grotesque-latin-600-normal.woff",
-  text: "@fontsource/inter/files/inter-latin-400-normal.woff",
-  textSemi: "@fontsource/inter/files/inter-latin-600-normal.woff",
-  mono: "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-500-normal.woff",
-  monoBold: "@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff",
+  display: "@fontsource/saira-condensed/files/saira-condensed-latin-900-normal.woff", // names, headings, numerals
+  text: "@fontsource/rajdhani/files/rajdhani-latin-600-normal.woff", // the typeface of the Cyberpunk 2077 interface
+  textBold: "@fontsource/rajdhani/files/rajdhani-latin-700-normal.woff",
+  jp: "@fontsource/dela-gothic-one/files/dela-gothic-one-japanese-400-normal.woff",
 };
 
 const fonts = {};
@@ -80,6 +78,7 @@ export function compactPath(cmds) {
       sx = ex;
       sy = ey;
     } else if (c.type === "L") {
+      if (ex === x && ey === y) continue; // rounded down to nothing
       if (ey === y) put("h", [ex - x]);
       else if (ex === x) put("v", [ey - y]);
       else put("l", [ex - x, ey - y]);
@@ -91,14 +90,17 @@ export function compactPath(cmds) {
   return out;
 }
 
-/** One line of text as a single <path>. y is the baseline. */
+/** One line of text as a single <path>. y is the baseline. Without `fill`, each <use> of it picks one. */
 export function text(key, str, x, y, size, { fill, anchor = "start", tracking = 0, opacity, id } = {}) {
   const w = measure(key, str, size, tracking);
   const x0 = anchor === "middle" ? x - w / 2 : anchor === "end" ? x - w : x;
   const d = compactPath(font(key).getPath(str, x0, y, size, opts(tracking)).commands);
   const op = opacity == null ? "" : ` opacity="${opacity}"`;
-  return `<path${id ? ` id="${id}"` : ""} d="${d}" fill="${fill}"${op}/>`;
+  return `<path${id ? ` id="${id}"` : ""} d="${d}"${fill ? ` fill="${fill}"` : ""}${op}/>`;
 }
+
+/** Outline of a string as path commands, for lettering that is combined with other shapes. */
+export const outline = (key, str, x, y, size) => font(key).getPath(str, x, y, size, opts(0)).commands;
 
 /** Greedy word wrap by measured width. */
 export function wrap(key, str, size, maxW, tracking = 0) {
@@ -115,12 +117,12 @@ export function wrap(key, str, size, maxW, tracking = 0) {
   return lines;
 }
 
-/** Cut str to fit maxW, ending in an ellipsis when it had to be shortened. */
-export function truncate(key, str, size, maxW) {
-  let s = String(str);
-  if (measure(key, s, size) <= maxW) return s;
-  while (s.length > 1 && measure(key, `${s}…`, size) > maxW) s = s.slice(0, -1).trimEnd();
-  return `${s}…`;
+/** Word wrap with lines of even length: the narrowest measure that needs no extra line. */
+export function balance(key, str, size, maxW) {
+  const n = wrap(key, str, size, maxW).length;
+  let w = maxW;
+  while (w > 40 && wrap(key, str, size, w - 4).length === n) w -= 4;
+  return wrap(key, str, size, w);
 }
 
 /** Vertical ink extent of the given characters, in em with y up: { top, bottom } (bottom <= 0). */

@@ -1,5 +1,5 @@
-// Motion: CSS only, inside each SVG. Entrances play once; a few decorative loops (float, twirl,
-// pulse, shine) keep going. `prefers-reduced-motion: reduce` switches every animation off.
+// Motion: CSS only, inside each SVG. Entrances play once; two small loops (glitch, pulse) keep
+// going for a while and then rest. `prefers-reduced-motion: reduce` switches every animation off.
 //
 // Rule that keeps this simple: the markup always holds the FINAL state and keyframes only describe
 // where things come FROM. With no animation (reduced motion, a static renderer) the card is complete.
@@ -18,34 +18,28 @@ import { n2 } from "./shapes.mjs";
 import { measure, inkBounds, GLYPH_UNITS } from "./text.mjs";
 
 export const CSS = `
-.rise{animation:rise .8s cubic-bezier(.22,1,.36,1) backwards}
-.fade{animation:fade .9s ease-out backwards}
-.pop{transform-box:fill-box;transform-origin:center;animation:pop .75s cubic-bezier(.34,1.56,.64,1) backwards}
-.spin{transform-box:fill-box;transform-origin:center;animation:spin 1s cubic-bezier(.34,1.4,.64,1) backwards}
-.drift{animation:drift 1.1s cubic-bezier(.22,1,.36,1) backwards}
-.grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .8s cubic-bezier(.22,1,.36,1) backwards}
-.sweep{transform-box:fill-box;transform-origin:0 50%;animation:sweep .9s cubic-bezier(.65,0,.35,1) backwards}
-.roll{animation:roll 1.2s cubic-bezier(.16,1,.3,1) backwards}
-.draw{animation:draw 1.3s cubic-bezier(.65,0,.35,1) backwards}
-.float{animation:float 6.5s ease-in-out infinite alternate}
-.float2{animation:float2 8s ease-in-out infinite alternate}
-.twirl{transform-box:fill-box;transform-origin:center;animation:twirl 18s linear infinite}
-.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.2s cubic-bezier(.2,.6,.4,1) infinite}
-.shine{animation:shine 6.5s cubic-bezier(.45,0,.2,1) infinite}
-@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.rise{animation:rise .5s cubic-bezier(.16,1,.3,1) backwards}
+.fade{animation:fade .6s ease-out backwards}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .45s cubic-bezier(.34,1.56,.64,1) backwards}
+.dash{animation:dash .3s steps(2) backwards}
+.echo{animation:echo .5s steps(3) backwards}
+.grow{transform-box:fill-box;transform-origin:50% 100%;animation:grow .6s cubic-bezier(.16,1,.3,1) backwards}
+.sweep{transform-box:fill-box;transform-origin:0 50%;animation:sweep .7s cubic-bezier(.65,0,.35,1) backwards}
+.roll{animation:roll 1.1s cubic-bezier(.16,1,.3,1) backwards}
+.draw{animation:draw 1.1s cubic-bezier(.65,0,.35,1) backwards}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pulse 2.2s cubic-bezier(.2,.6,.4,1) 25}
+.glitch{opacity:0;animation:glitch 6s steps(1) 10}
+@keyframes rise{from{opacity:0;transform:translateX(-28px)}}
 @keyframes fade{from{opacity:0}}
 @keyframes pop{from{opacity:0;transform:scale(.3)}}
-@keyframes spin{from{opacity:0;transform:rotate(-70deg) scale(.4)}}
-@keyframes drift{from{opacity:0;transform:translate(36px,-22px)}}
+@keyframes dash{from{opacity:0;transform:translateX(var(--from))}}
+@keyframes echo{from{opacity:0}}
 @keyframes grow{from{transform:scaleY(0)}}
 @keyframes sweep{from{transform:scaleX(0)}}
 @keyframes roll{from{transform:translateY(var(--from))}}
 @keyframes draw{from{stroke-dasharray:1 3;stroke-dashoffset:1.02}to{stroke-dasharray:1 3;stroke-dashoffset:0}}
-@keyframes float{to{transform:translate(5px,-8px)}}
-@keyframes float2{to{transform:translate(-7px,6px) rotate(5deg)}}
-@keyframes twirl{to{transform:rotate(360deg)}}
-@keyframes pulse{0%{opacity:.6;transform:scale(1)}80%,100%{opacity:0;transform:scale(2.8)}}
-@keyframes shine{0%{transform:translateX(0)}24%,100%{transform:translateX(var(--to))}}
+@keyframes pulse{0%{opacity:.6;transform:scale(1)}80%,100%{opacity:0;transform:scale(2.6)}}
+@keyframes glitch{0%{opacity:1;transform:translateX(-9px)}2%{transform:translateX(7px)}4%,100%{opacity:0;transform:none}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}`;
 
 const sec = (s) => `${s.toFixed(2)}s`;
@@ -72,18 +66,7 @@ export function motion(start = 0.05, gap = 0.06) {
     rise: make("rise"),
     fade: make("fade"),
     pop: make("pop"),
-    spin: make("spin"),
-    drift: make("drift"),
   };
-}
-
-/**
- * Decorative shape: an entrance, then optionally a loop on an inner group (float, float2, twirl)
- * that starts once the entrance has settled.
- */
-export function deco(content, kind, delay, loop = null) {
-  const inner = loop ? `<g class="${loop}" style="animation-delay:${sec(delay + 1.1)}">${content}</g>` : content;
-  return at(kind, inner, delay);
 }
 
 /** Attributes that make a stroked path or circle draw itself on (see the note at the top). */
@@ -101,7 +84,7 @@ export function ring(cx, cy, r, pct, { color, track, trackOpacity = 1, sw = 10, 
   }
   return (
     at("fade", `<circle cx="${n2(cx)}" cy="${n2(cy)}" r="${n2(r)}" fill="none" stroke="${track}" stroke-width="${sw}"${trackOpacity !== 1 ? ` stroke-opacity="${n2(trackOpacity)}"` : ""}/>`, Math.max(0, delay - 0.3)) +
-    (d ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"${drawOn(delay)}/>` : "")
+    (d ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="${sw}"${drawOn(delay)}/>` : "")
   );
 }
 

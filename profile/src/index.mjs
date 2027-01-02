@@ -69,7 +69,7 @@ for (const tile of tiles) {
   const svgs = {};
   for (const theme of Object.values(THEMES)) {
     const d = tile.draw(theme);
-    svgs[theme.name] = svgCard(SLOT[tile.slot], d.h, d.body, d.title, { bg: d.bg, stroke: d.stroke, r: d.r, decor: d.decor, defs: d.defs });
+    svgs[theme.name] = svgCard(SLOT[tile.slot], d.h, d.body, d.title, { bg: d.bg, stroke: d.stroke, cut: d.cut, decor: d.decor, defs: d.defs });
   }
   // A theme-independent (loud) tile is written once and referenced without <picture>.
   tile.themed = svgs.light !== svgs.dark;
