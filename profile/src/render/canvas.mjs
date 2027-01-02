@@ -8,10 +8,20 @@ export function canvas(seed) {
   let uid = 0;
   const defs = [];
   const glyphs = new Map();
+  const shared = new Map();
   const c = {
     id: (prefix = "u") => `${prefix}${++uid}`,
     def: (markup) => void defs.push(markup),
     defs: () => defs.join(""),
+    /** id of a definition made once per card: make(id) returns its markup the first time. */
+    once(key, make) {
+      if (!shared.has(key)) {
+        const id = c.id("d");
+        shared.set(key, id);
+        defs.push(make(id));
+      }
+      return shared.get(key);
+    },
     rand: rng(seed),
     /** id of a glyph defined once at GLYPH_UNITS size; use it via <use href="#id">. */
     glyph(font, ch) {

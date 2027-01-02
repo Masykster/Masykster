@@ -1,5 +1,5 @@
 // Tile registry, in README order. Each module exports tiles(ctx) ->
-//   [{ key, slot, group, href?, alt, draw(theme) -> { h, body, bg, stroke, r?, decor?, defs?, title } }]
+//   [{ key, slot, group, href?, alt, draw(theme) -> { h, body, bg, stroke, cut?, decor?, defs?, title } }]
 // `group` ties tiles into one README row; `slot` is the README width (see kit.mjs).
 import * as hero from "./hero.mjs";
 import * as stats from "./stats.mjs";

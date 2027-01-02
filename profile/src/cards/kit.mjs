@@ -1,31 +1,52 @@
-// Shared pieces for cards: slot widths, captions, pills, the link arrow and the social glyphs.
+// Shared pieces for cards: slot widths, captions, tags, the link arrow and the social glyphs.
+import { PAL } from "../render/theme.mjs";
 import { text, measure } from "../render/text.mjs";
-import { sq, n2 } from "../render/shapes.mjs";
+import { cut, n2 } from "../render/shapes.mjs";
 
 // README widths are fractions of a 900-unit row: full 100%, half 50%, third 33.33%, quarter 25%.
 // A tile's SVG is drawn at exactly its slot width, so it scales uniformly wherever it is placed.
 export const SLOT = { full: 900, half: 450, third: 300, quarter: 225 };
 
-/** Small lowercase mono caption. */
-export const caption = (str, x, y, fill, { size = 12, anchor = "start" } = {}) => text("mono", str, x, y, size, { fill, anchor });
+/** Small interface label. */
+export const caption = (str, x, y, fill, { size = 14.5, anchor = "start" } = {}) => text("textBold", str, x, y, size, { fill, anchor });
 
-/** Pill sized to its text, drawn at (0,0). Returns { markup, w }. */
-export function pill(str, { font = "textSemi", size = 12.5, h = 30, padX = 13, lead = 0, fill, color, stroke }) {
-  const w = measure(font, str, size) + padX * 2 + lead;
+/** Chamfered tag sized to its text, drawn at (0,0). `led` adds a pulsing lamp. Returns { markup, w, h }. */
+export function tag(str, { bg = PAL.ink, color = PAL.yellow, stroke, size = 16, h = 32, padX = 15, led = null } = {}) {
+  const lead = led ? 17 : 0;
+  const w = measure("textBold", str, size) + padX * 2 + lead;
+  const lamp = (cls) => `<path${cls} d="M${padX} ${h / 2}l5-5 5 5-5 5Z" fill="${led}"/>`;
   return {
     w,
-    markup: sq(0, 0, w, h, { r: "pill", fill, stroke }) + text(font, str, padX + lead, h / 2 + size * 0.36, size, { fill: color }),
+    h,
+    markup:
+      cut(0, 0, w, h, { tl: 9, br: 9 }, { fill: bg, stroke, sw: 2 }) +
+      (led ? lamp(' class="pulse" style="animation-delay:1.4s"') + lamp("") : "") +
+      text("textBold", str, padX + lead, h / 2 + size * 0.33, size, { fill: color }),
   };
 }
 
-/** Round badge with a diagonal arrow: the cue that a card is a link. */
-export function arrowBadge(x, y, { s = 30, fill, color }) {
-  const c = s / 2;
+/** Chamfered badge with a diagonal arrow: the cue that a card is a link. */
+export function arrowBadge({ s = 34, fill, color }) {
+  const m = s / 2;
   const a = s * 0.17;
   return (
-    `<circle cx="${n2(x + c)}" cy="${n2(y + c)}" r="${n2(c)}" fill="${fill}"/>` +
-    `<path d="M${n2(x + c - a)} ${n2(y + c + a)}L${n2(x + c + a)} ${n2(y + c - a)}M${n2(x + c - a * 0.45)} ${n2(y + c - a)}H${n2(x + c + a)}V${n2(y + c + a * 0.45)}" fill="none" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`
+    cut(0, 0, s, s, { tl: 9, br: 9 }, { fill }) +
+    `<path d="M${n2(m - a)} ${n2(m + a)}L${n2(m + a)} ${n2(m - a)}M${n2(m - a * 0.8)} ${n2(m - a)}H${n2(m + a)}V${n2(m + a * 0.8)}" fill="none" stroke="${color}" stroke-width="3"/>`
   );
+}
+
+/** Contact line: items separated by slashes. */
+export function metaLine(items, x, y, color, slash, size = 15.5) {
+  let out = "";
+  items.forEach((item, i) => {
+    if (i) {
+      out += `<path d="M${n2(x + 9)} ${n2(y + 2)}l6-14h3.5l-6 14Z" fill="${slash}"/>`;
+      x += 27;
+    }
+    out += text("textBold", item, x, y, size, { fill: color });
+    x += measure("textBold", item, size);
+  });
+  return out;
 }
 
 // Social glyphs, drawn here as plain strokes on a 24-unit grid (no brand artwork).
@@ -37,4 +58,4 @@ const GLYPH = {
 };
 
 export const glyph = (name, color, x, y, size) =>
-  `<g transform="translate(${n2(x)} ${n2(y)}) scale(${n2(size / 24)})" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${GLYPH[name]}</g>`;
+  `<g transform="translate(${n2(x)} ${n2(y)}) scale(${n2(size / 24)})" fill="none" stroke="${color}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${GLYPH[name]}</g>`;

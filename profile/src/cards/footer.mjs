@@ -1,17 +1,21 @@
-// Loud closing banner on ink and three capsule buttons. Same in light and dark.
+// Loud closing shot: two people and a cat on a rooftop, watching the moon over the city; and three lit
+// buttons. Same in light and dark.
 import { LOUD, PAL } from "../render/theme.mjs";
 import { text, measure, fitSize } from "../render/text.mjs";
 import { inner } from "../render/svg.mjs";
 import { canvas } from "../render/canvas.mjs";
-import { motion, deco, at, place } from "../render/motion.mjs";
-import { shape, sq, n2 } from "../render/shapes.mjs";
-import { caption, glyph } from "./kit.mjs";
+import { motion, at, place } from "../render/motion.mjs";
+import { cut, cutPath, n2 } from "../render/shapes.mjs";
+import { slashed } from "../render/ink.mjs";
+import { glow, ramp, tube } from "../render/scene.mjs";
+import { moonrise } from "../render/moonrise.mjs";
+import { caption, glyph, metaLine } from "./kit.mjs";
 
 const C = LOUD.footer;
 const W = 900;
-const H = 310;
+const H = 400;
 const P = 40;
-const TEXT_W = 590;
+const TEXT_W = 440;
 
 export function tiles({ profile }) {
   const mail = `mailto:${profile.email}`;
@@ -27,16 +31,16 @@ export function tiles({ profile }) {
   };
 
   const buttons = [
-    ["cta-email", "Email me", mail, "mail", true],
-    ["cta-website", "Website", profile.website, "globe", false],
-    ["cta-linkedin", "LinkedIn", social("linkedin"), "linkedin", false],
-  ].map(([key, label, href, icon, primary], i) => ({
+    ["cta-email", "Email me", mail, "mail"],
+    ["cta-website", "Website", profile.website, "globe"],
+    ["cta-linkedin", "LinkedIn", social("linkedin"), "linkedin"],
+  ].map(([key, label, href, icon], i) => ({
     key,
     slot: "third",
     group: "cta",
     href,
     alt: label,
-    draw: () => drawButton(label, icon, primary, i),
+    draw: () => drawButton(label, icon, i),
   }));
 
   return [footer, ...buttons];
@@ -48,64 +52,66 @@ function drawFooter(p) {
   const m = motion();
   const line1 = "Let's build something";
   const line2 = "together.";
-  const size = Math.min(fitSize("display", line1, 62, TEXT_W), fitSize("display", line2, 62, TEXT_W));
+  const deck = ch - 48; // the roof edge; the contact line sits on its face
+  const size1 = fitSize("display", line1.toUpperCase(), 62, TEXT_W);
+  const size2 = fitSize("display", line2.toUpperCase(), 134, TEXT_W - 14);
 
-  let b = m.rise(caption("what's next", P, P + 12, C.accent));
-  const y1 = P + 30 + size * 0.76;
-  const y2 = y1 + size * 0.98;
-  b += m.rise(text("display", line1, P - 3, y1, size, { fill: C.fg }));
-  b += m.rise(text("display", line2, P - 3, y2, size, { fill: C.accent }));
+  let b = m.rise(caption("what's next", P, P + 6, PAL.cyan, { size: 16 }));
+  const y1 = P + 30 + size1 * 0.72;
+  const y2 = y1 + 20 + size2 * 0.72;
+  b += m.rise(`<g transform="translate(${n2(y1 * Math.tan(Math.PI / 20))} 0) skewX(-9)">${text("display", line1.toUpperCase(), P - 1, y1, size1, { fill: C.fg })}</g>`);
+  b += m.rise(slashed(c, line2.toUpperCase(), P - 2, y2, size2, { fill: C.accent, shadow: "#07051C", at: 0.5, delay: 4 }));
 
-  // Bottom line: contact details on the left, a live "auto-updated" note on the right.
-  const by = ch - P + 4;
+  const by = ch - 17;
   const site = p.website.replace(/^https?:\/\//, "").replace(/\/$/, "");
-  const metaW = measure("mono", p.email, 12);
-  b += m.fade(
-    caption(p.email, P, by, C.sub) + `<circle cx="${n2(P + metaW + 12)}" cy="${n2(by - 4)}" r="2.2" fill="${C.accent}"/>` + caption(site, P + metaW + 24, by, C.sub),
-  );
+  b += m.fade(metaLine([p.email, site], P, by, C.fg, PAL.magenta));
   const note = "auto-updated daily via GitHub Actions";
-  const noteX = cw - P - measure("mono", note, 11);
-  b += m.fade(
-    `<circle cx="${n2(noteX - 12)}" cy="${n2(by - 4)}" r="3.5" fill="${PAL.mint}"/>` +
-      `<circle class="pulse" style="animation-delay:1.8s" cx="${n2(noteX - 12)}" cy="${n2(by - 4)}" r="3.5" fill="${PAL.mint}"/>` +
-      caption(note, cw - P, by, C.sub, { size: 11, anchor: "end" }),
-  );
+  const lamp = cw - P - measure("textBold", note, 15.5) - 20;
+  const diamond = `d="M${lamp.toFixed(1)} ${by - 5}l5-5 5 5-5 5Z" fill="${PAL.mint}"`;
+  b += m.fade(`<path class="pulse" style="animation-delay:1.8s" ${diamond}/><path ${diamond}/>` + caption(note, cw - P, by, C.sub, { size: 15.5, anchor: "end" }));
 
   const decor =
-    deco(shape.blob(c, cw - 110, 70, 130, PAL.plum, 0.75), "fade", 0) +
-    deco(shape.disc(cw - 128, 112, 64, PAL.orange), "pop", 0.2, "float") +
-    shape.rings(cw - 128, 112, 82, PAL.paper, { n: 3, gap: 15, sw: 1.2, opacity: 0.18, draw: 0.55 }) +
-    deco(shape.block(cw - 250, 176, 54, 14, PAL.cobalt, 15), "spin", 0.4, "float2") +
-    deco(shape.sparkle(cw - 48, 196, 20, PAL.butter), "spin", 0.7, "twirl") +
-    deco(shape.squiggle(cw - 252, 38, 86, 5, PAL.mint, { waves: 3, sw: 3.5, draw: 0.8 }), "fade", 0.8) +
-    shape.grain(c, cw, ch, 0.06, 9);
+    moonrise(c, cw, ch, deck) +
+    `<rect width="${cw}" height="${deck}" fill="${ramp(c, [[0, "#07051C", 0.62], [0.5, "#07051C", 0.2], [0.6, "#07051C", 0]], [0, 0, cw, 0])}"/>` +
+    `<path d="M0 ${deck}H${cw}V${ch}H0Z" fill="${ramp(c, [[0, "#1A1040"], [0.2, "#0D0826"], [1, "#07041A"]])}"/><path d="M0 ${deck}H${cw}" stroke="#B9A6FF" stroke-opacity=".7" stroke-width="1.6"/>`;
 
   return {
     h: H,
     body: b,
     decor,
-    defs: c.defs(),
     bg: C.bg,
-    stroke: "#2E251D", // keeps the card edge visible on GitHub's near-black dark theme
+    stroke: PAL.ink,
+    cut: { tr: 34, bl: 34 },
     title: `${line1} ${line2} ${p.email}, ${site}. Auto-updated daily via GitHub Actions.`,
+    defs: c.defs(), // last: everything above may still add to it
   };
 }
 
-function drawButton(label, icon, primary, i) {
+/** Lit plate. The first is solid yellow, the other two are dark glass edged in neon. */
+function drawButton(label, icon, i) {
   const { cw, ch } = inner(300, 92);
-  const bg = primary ? PAL.orange : PAL.ink;
-  const fg = primary ? PAL.ink : PAL.paper;
-  const pop = primary ? PAL.ink : PAL.orange;
+  const c = canvas(`cta-${icon}`);
+  const color = [PAL.yellow, PAL.cyan, PAL.magenta][i];
+  const solid = i === 0;
   const d = 0.1 + i * 0.1;
-  const cap = `${sq(0, 0, 50, 34, { r: "pill", fill: pop })}<path d="M17 17h16M27 11l6 6-6 6" fill="none" stroke="${bg}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const ink = solid ? PAL.ink : PAL.paper;
+  const arrow =
+    cut(0, 0, 54, 38, { tl: 11, br: 11 }, { fill: solid ? PAL.ink : color }) +
+    `<path d="M16 19h19M28 11.5l7.5 7.5-7.5 7.5" fill="none" stroke="${solid ? PAL.yellow : PAL.ink}" stroke-width="3.2"/>`;
+  const edge = cutPath(5, 5, cw - 10, ch - 10, { tl: 20, br: 20 });
+  const decor = solid
+    ? `<rect width="${cw}" height="${ch}" fill="${ramp(c, [[0, "#FFF86B"], [0.5, PAL.yellow], [1, "#F0B400"]])}"/><path d="M-10 ${ch}L70 0H112L32 ${ch}ZM124 0H136L56 ${ch}H44Z" fill="#fff" opacity=".28"/>`
+    : `<rect width="${cw}" height="${ch}" fill="${ramp(c, [[0, "#12203A"], [1, "#0A0618"]])}"/>` + glow(c, 40, ch / 2, 120, 70, color, 0.42) + glow(c, cw - 46, ch / 2, 90, 60, color, 0.3) + tube(edge, color, 1.5);
   return {
     h: 92,
-    bg,
-    stroke: primary ? null : "#3B3027", // keeps the dark capsule visible on GitHub's dark theme
-    r: ch / 2,
+    bg: solid ? PAL.yellow : "#0E1428",
+    stroke: PAL.ink,
+    cut: { tl: 24, br: 24 },
+    decor,
     body:
-      at("rise", glyph(icon, primary ? PAL.ink : PAL.orange, 26, ch / 2 - 11, 22) + text("textSemi", label, 60, ch / 2 + 6, 17, { fill: fg }), d) +
-      place(cw - 22 - 50, ch / 2 - 17, at("pop", cap, d + 0.15)),
+      at("rise", glyph(icon, solid ? ink : color, 26, ch / 2 - 14, 28) + `<g transform="translate(${n2((ch / 2 + 9) * Math.tan(Math.PI / 20))} 0) skewX(-9)">${text("display", label.toUpperCase(), 66, ch / 2 + 10, 28, { fill: ink })}</g>`, d) +
+      place(cw - 20 - 54, ch / 2 - 19, at("pop", arrow, d + 0.15)),
     title: label,
+    defs: c.defs(), // last: everything above may still add to it
   };
 }
